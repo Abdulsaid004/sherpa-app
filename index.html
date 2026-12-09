@@ -90,6 +90,23 @@
     box-shadow: 0 6px 18px -6px rgba(255,122,47,.8); }
   .week .d.today { border-color: var(--fire); box-shadow: 0 0 0 3px rgba(255,122,47,.18); }
   .week .d.future { color: var(--dim); background: transparent; }
+  .week.tap { cursor: pointer; }
+  .calhint { text-align: center; font-size: 12px; color: var(--hint); margin-top: 8px; cursor: pointer; }
+  .calhd { display: flex; align-items: center; gap: 10px; margin: 2px 40px 12px 0; }
+  .calhd b { flex: 1; text-align: center; font-size: 19px; letter-spacing: -.3px; }
+  .calhd button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: var(--text); font-size: 18px; cursor: pointer; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+  .cal .wd { font-size: 11px; color: var(--dim); font-weight: 600; padding-bottom: 4px; }
+  .cal .c { position: relative; aspect-ratio: 1; border-radius: 13px; display: grid; place-items: center; font-weight: 700; font-size: 15px;
+    background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); cursor: pointer; }
+  .cal .c.past { color: var(--hint); }
+  .cal .c.fire { background: linear-gradient(160deg, var(--fire2), var(--fire)); color: #241000; border-color: transparent; box-shadow: 0 4px 14px -6px rgba(255,122,47,.8); }
+  .cal .c.today { border-color: var(--fire); box-shadow: 0 0 0 3px rgba(255,122,47,.2); }
+  .cal .c.sel { outline: 2px solid #fff; outline-offset: 1px; }
+  .cal .c i { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: var(--ice); }
+  .cal .c.fire i { background: #241000; }
+  .cal .c em { position: absolute; top: 1px; right: 3px; font-size: 10px; font-style: normal; }
+  .legend { display: flex; gap: 12px; justify-content: center; font-size: 12px; color: var(--hint); margin: 10px 0 4px; flex-wrap: wrap; }
   .tip { display: flex; gap: 12px; align-items: center; margin-top: 14px; cursor: pointer; }
   .tip .av { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 19px;
     background: linear-gradient(135deg, rgba(124,200,255,.25), rgba(124,200,255,.06)); }
@@ -393,6 +410,7 @@
   }
   function closeSheet() {
     const sh = document.getElementById("shade"); if (sh) sh.remove();
+    calSt = null;
     if (tg && tg.BackButton) tg.BackButton.hide();
   }
   if (tg && tg.BackButton) tg.BackButton.onClick(closeSheet);
@@ -632,7 +650,7 @@
         <div class="ring ${on ? "" : "off"}">${ring(items.length ? done / items.length : 0, on)}
           <div class="core">${I.flame()}<b class="num" data-count="${D.fire}">${D.fire}</b><small>${plural(D.fire, "день", "дня", "дней")} подряд</small></div></div>
         <div class="sub"><span class="chipx">План ${done}/${items.length || 0}</span><span class="chipx">🏆 Рекорд ${D.best}</span>${D.r[0] ? `<span class="chipx">🏔 ${nf(D.r[0].h)} м</span>` : ""}</div></div>
-      <div class="week">${week}</div>`;
+      <div class="week tap" onclick="__cal()">${week}</div>${live() ? `<div class="calhint" onclick="__cal()">📅 Открыть календарь</div>` : ""}`;
     if (D.tips && D.tips.length) {
       h += `<div class="card tip" onclick="__tips()"><div class="av">🧭</div><p class="grow">${esc(D.tips[0])}</p>${D.tips.length > 1 ? `<span class="n">+${D.tips.length - 1} ›</span>` : ""}</div>`;
     }
@@ -670,20 +688,59 @@
       <div class="grow"><div class="tx">${esc(t[1])}</div>${t[2] || t[3] || t[5] ? `<div class="meta">${t[2] ? `<span>⏰ ${t[2]}</span>` : ""}${t[3] ? `<span>🔁 каждый день</span>` : ""}${t[5] ? `<span class="lt">↪ с прошлых дней</span>` : ""}</div>` : ""}</div>
       ${live() ? `<button class="del" aria-label="Удалить" onclick="__todoDel(${t[0]})">✕</button>` : ""}</div>`).join("") + `</div>`;
   }
-  window.__todo = (el, id) => { if (!live()) return; haptic(); act(el, "todo_toggle", { id }); };
-  window.__todoDel = id => confirmAsk("Удалить это дело?", () => act(null, "todo_del", { id }));
-  window.__todoAdd = () => {
+  // ---------- календарь ----------
+  const MN = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+  const MG = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  let calSt = null;
+  window.__cal = async (month, day) => {
+    if (!live()) return;
+    haptic();
+    const t = iso(new Date());
+    month = month || (calSt && calSt.month) || t.slice(0, 7); day = day || (calSt && calSt.day && calSt.day.startsWith(month) ? calSt.day : null) || (t.startsWith(month) ? t : month + "-01");
+    const j = await call("cal", { month, day }, { noRender: true });
+    if (!j || !j.ok) return;
+    const sc = document.querySelector(".sheet") ? document.querySelector(".sheet").scrollTop : 0;
+    drawCal(j, t);
+    calSt = { month, day };
+    if (sc) document.querySelector(".sheet").scrollTop = sc;
+  };
+  function drawCal(j, t) {
+    const [y, m] = j.month.split("-").map(Number), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate();
+    const pad = (first.getDay() + 6) % 7, steps = new Set(j.steps);
+    const prev = iso(new Date(y, m - 2, 1)).slice(0, 7), next = iso(new Date(y, m, 1)).slice(0, 7);
+    let g = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map(w => `<div class="wd">${w}</div>`).join("") + "<div></div>".repeat(pad);
+    for (let d = 1; d <= n; d++) {
+      const ds = `${j.month}-${String(d).padStart(2, "0")}`;
+      g += `<div class="c ${steps.has(ds) ? "fire" : ""} ${ds < t ? "past" : ""} ${ds === t ? "today" : ""} ${ds === j.day ? "sel" : ""}" onclick="__cal('${j.month}','${ds}')">${d}${j.todos[ds] ? "<i></i>" : ""}${j.camps[ds] ? "<em>⛺</em>" : ""}</div>`;
+    }
+    const dd = j.day, [dy, dm, dday] = dd.split("-").map(Number), list = j.list || [], isToday = dd === t, future = dd > t;
+    let h = `<div class="calhd"><button onclick="__cal('${prev}')" aria-label="Прошлый месяц">‹</button><b>${MN[m - 1]} ${y}</b><button onclick="__cal('${next}')" aria-label="Следующий месяц">›</button></div>
+      <div class="cal">${g}</div><div class="legend"><span>🔥 шаг сделан</span><span><span style="color:var(--ice)">●</span> дела</span><span>⛺ срок лагеря</span></div>
+      <h2>${dday} ${MG[dm - 1]}${isToday ? " · сегодня" : ""} ${dd >= t ? `<span class="addg" onclick="__todoAdd('${dd}')">+ Дело</span>` : ""}</h2>`;
+    for (const c of (j.camps[dd] || [])) h += `<div class="card" style="margin-bottom:8px">⛺ <b>${esc(c[0])}</b> ${c[2] ? "✅ пройден" : "· срок"}<div class="muted">🎯 ${esc(c[1])}</div></div>`;
+    if (!list.length) h += `<div class="card muted" ${dd >= t ? `onclick="__todoAdd('${dd}')" style="cursor:pointer"` : ""}>${dd >= t ? "📝 Дел нет — добавь и бот напомнит" : "В этот день дел не было"}</div>`;
+    else h += `<div class="card list todo">` + list.map(x => `<div class="it ${x[4] ? "on" : ""}">
+      ${isToday ? `<button class="chk ${x[4] ? "on" : ""}" onclick="__todo(this, ${x[0]}, true)">${I.check}</button>` : `<span class="chk ${x[4] ? "on" : ""}" style="opacity:${future ? .4 : 1}">${x[4] ? I.check : ""}</span>`}
+      <div class="grow"><div class="tx">${esc(x[1])}</div>${x[2] || x[3] ? `<div class="meta">${x[2] ? `<span>⏰ ${x[2]}</span>` : ""}${x[3] ? `<span>🔁 каждый день</span>` : ""}</div>` : ""}</div>
+      ${dd >= t ? `<button class="del" onclick="__todoDel(${x[0]}, true)" aria-label="Удалить">✕</button>` : ""}</div>`).join("") + `</div>`;
+    sheet(h);
+  }
+  window.__todo = async (el, id, inCal) => { if (!live()) return; haptic(); const j = await act(el, "todo_toggle", { id }); if (inCal && j && j.ok) __cal(); };
+  window.__todoDel = (id, inCal) => confirmAsk("Удалить это дело?", async () => { const j = await act(null, "todo_del", { id }); if (inCal && j && j.ok) __cal(); });
+  window.__todoAdd = day => {
     if (!live()) return; haptic();
     let rep = false;
-    sheet(`<h3>📝 Новое дело</h3><textarea class="inp" id="ttext" rows="2" maxlength="100" placeholder="Например: позвонить маме"></textarea>
+    const t = iso(new Date()), back = calSt; day = day && day > t ? day : null;
+    sheet(`<h3>📝 Новое дело${day ? ` · ${+day.slice(8)} ${MG[+day.slice(5, 7) - 1]}` : ""}</h3><textarea class="inp" id="ttext" rows="2" maxlength="100" placeholder="Например: позвонить маме"></textarea>
       <div class="row2"><input class="inp" type="time" id="ttime" aria-label="Время напоминания"><div class="tg" id="trep">🔁 Каждый день</div></div>
       <div class="muted" style="margin-top:8px">⏰ Время — по желанию: бот напомнит в личке</div>
       <button class="btn" id="tsave">Добавить</button>`);
     const ta = document.getElementById("ttext"); setTimeout(() => ta.focus(), 250);
     document.getElementById("trep").onclick = e => { haptic(); rep = !rep; e.currentTarget.classList.toggle("on", rep); };
     document.getElementById("tsave").onclick = async e => {
-      const j = await act(e.currentTarget, "todo_add", { text: ta.value.trim(), time: document.getElementById("ttime").value, repeat: rep });
-      if (j && j.ok) closeSheet();
+      const j = await act(e.currentTarget, "todo_add", { text: ta.value.trim(), time: document.getElementById("ttime").value, repeat: rep, day: day || t });
+      if (j && j.ok) { if (back) { calSt = back; __cal(); } else closeSheet(); }
     };
   };
   window.__tips = () => { haptic(); sheet(`<h3>🧭 Проводник говорит</h3><div class="tips-all">${D.tips.map(t => `<p>${esc(t)}</p>`).join("")}</div>`); };
