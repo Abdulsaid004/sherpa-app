@@ -1034,7 +1034,7 @@
   function stale() {
     const bot = (D && D.bot) || "sherpa_growth_bot";
     const box = `<div class="card step" style="margin-top:18px;text-align:center"><div style="font-size:44px">🔄</div>
-      <div class="txt">Пульт обновился</div><div class="muted">Эта кнопка из старого сообщения. Открой свежий пульт — всё будет на месте.</div>
+      <div class="txt">Нет связи с Шерпой</div><div class="muted">Бот только что перезапустился или кнопка устарела. Подожди 2–3 минуты и открой свежий пульт — всё на месте.</div>
       <button class="btn" onclick="__fresh()">📱 Открыть свежий пульт</button><div class="tag" style="margin-top:8px;opacity:.6">${esc(lastNetErr)}</div></div>`;
     if (D) { app.insertAdjacentHTML("afterbegin", box.replace('margin-top:18px', 'margin:8px 0 14px')); window.scrollTo(0, 0); }
     else app.innerHTML = box;
