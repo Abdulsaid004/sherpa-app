@@ -300,7 +300,7 @@
     let h = `<h1>Маршрут</h1><div style="height:12px"></div>`;
     if (D.r.length > 1) h += `<div class="chips">${D.r.map((x, i) => `<div class="chip ${x === r ? "on" : ""}" onclick="__route(${i})">🎯 ${esc(x.g)}</div>`).join("")}</div>`;
     h += `<div class="mnt"><div class="h"><b class="num">${nf(r.h)} м</b> <span>из 7 134 · ${pct(r.f)}%</span><div class="muted">🎯 ${esc(r.g)}</div></div>${mountain(r)}</div>
-      <div class="stats" style="margin-top:10px"><div class="stat"><b class="num">${r.n}</b><span>шагов</span></div>
+      <div class="stats" style="margin-top:10px"><div class="stat"><b class="num">${r.n}</b><span>${plural(r.n, "шаг", "шага", "шагов")}</span></div>
       <div class="stat"><b class="num">${r.c.filter(c => c[2] === 2).length}/${r.c.length}</b><span>лагерей</span></div>
       <div class="stat"><b class="num">${(r.t || []).filter(t => t[3] !== "todo").length}/${(r.t || []).length}</b><span>задач лагеря</span></div></div>
       <h2>Лагеря</h2><div class="card list camps">` +
@@ -379,18 +379,20 @@
   // ---------- вкладка «Профиль» ----------
   function viewMe() {
     const rk = D.rank, span = Math.max(1, rk.to - rk.from), p = rk.to > rk.from ? (rk.xp - rk.from) / span : 1;
-    let h = `<div class="prof"><div class="avatar" data-l="${esc((D.name || "?")[0].toUpperCase())}" style="--p:${(p * 100).toFixed(0)}%"><span class="lvl">${rk.lvl}</span></div>
+    const tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+    const photo = /^https:\/\//.test(tu.photo_url || "") ? `<img src="${esc(tu.photo_url)}" alt="" style="position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);border-radius:50%;object-fit:cover;z-index:1">` : "";
+    let h = `<div class="prof"><div class="avatar" data-l="${esc((D.name || "?")[0].toUpperCase())}" style="--p:${(p * 100).toFixed(0)}%">${photo}<span class="lvl">${rk.lvl}</span></div>
       <div class="grow"><div style="font-size:22px;font-weight:800">${esc(D.name)}</div><div style="color:var(--fire2);font-weight:600">${esc(rk.name)}</div>
       <div class="muted num">${rk.next ? `${rk.xp} / ${rk.to} опыта до «${esc(rk.next)}»` : `${rk.xp} опыта · высшее звание`}</div></div></div>
       <div style="margin-top:12px">${bar(p)}</div>
       <div class="chips" style="margin-top:12px">`;
     if (D.pr.pass) h += `<div class="chip on">🎟 Первопроходец 2027 №${D.pr.pass}</div>`;
     else if (D.pr.on) h += `<div class="chip on">💎 Premium${D.pr.until ? " · " + (D.pr.until === "навсегда" ? "навсегда" : "до " + esc(D.pr.until)) : ""}</div>`;
-    if (D.el) h += `<div class="chip">${esc(D.el[0])} ${esc(D.el[1])}</div>`;
+    if (D.el) h += `<div class="chip">Стихия: ${esc(D.el[0])} ${esc(D.el[1])}</div>`;
     h += `</div><h2>Статистика</h2><div class="stats two">
       <div class="stat"><b class="num">🔥 ${D.fire}</b><span>текущая серия</span></div><div class="stat"><b class="num">🏆 ${D.best}</b><span>лучшая серия</span></div>
-      <div class="stat"><b class="num">${D.steps}</b><span>дней с шагом</span></div><div class="stat"><b class="num">${D.tasks}</b><span>задач выполнено</span></div>
-      <div class="stat"><b class="num">${D.gdone}</b><span>целей достигнуто</span></div><div class="stat"><b class="num">${D.g.length}</b><span>целей в работе</span></div></div>`;
+      <div class="stat"><b class="num">${D.steps}</b><span>${plural(D.steps, "день", "дня", "дней")} с шагом</span></div><div class="stat"><b class="num">${D.tasks}</b><span>${plural(D.tasks, "задача выполнена", "задачи выполнено", "задач выполнено")}</span></div>
+      <div class="stat"><b class="num">${D.gdone}</b><span>${plural(D.gdone, "цель достигнута", "цели достигнуто", "целей достигнуто")}</span></div><div class="stat"><b class="num">${D.g.length}</b><span>${plural(D.g.length, "цель", "цели", "целей")} в работе</span></div></div>`;
     if (D.ch.length) {
       h += `<h2>📢 Каналы</h2><div class="card list">` + D.ch.map(c => `<div class="it"><div class="ic">📢</div><div class="grow">${esc(c.n)}<div class="tag">${c.p} ${plural(c.p, "пост", "поста", "постов")} за 7 дней</div></div><span class="num">🔥 ${c.s}</span></div>`).join("") + `</div>`;
     }
