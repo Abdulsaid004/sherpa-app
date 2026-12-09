@@ -8,182 +8,258 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: #0b0f14;
-    --card: #141b24;
-    --card2: #1b2430;
-    --line: #233040;
-    --text: #eef3f8;
-    --hint: #8796a8;
-    --fire: #ff8a3d;
-    --fire2: #ffb547;
-    --ice: #6cc4ff;
-    --ok: #3ccf8e;
-    --warn: #ffb547;
-    --r: 18px;
+    --bg: #06080c;
+    --glass: rgba(255,255,255,.045);
+    --glass2: rgba(255,255,255,.075);
+    --line: rgba(255,255,255,.08);
+    --line2: rgba(255,255,255,.14);
+    --text: #f3f5f8;
+    --hint: #8a93a3;
+    --dim: #4b5462;
+    --fire: #ff7a2f;
+    --fire2: #ffb347;
+    --gold: #ffd27a;
+    --ice: #7cc8ff;
+    --ok: #3ee0a1;
+    --warn: #ffb347;
+    --r: 22px;
+    --glow: 0 0 0 1px rgba(255,122,47,.35), 0 10px 40px -8px rgba(255,122,47,.45);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased; }
-  main { max-width: 560px; margin: 0 auto; padding: 14px 16px 96px; }
-  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; letter-spacing: -.3px; }
-  .logo svg { width: 28px; height: 28px; }
-  .pill { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
-    background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
-  h1 { margin: 0; font-size: 34px; line-height: 1.05; letter-spacing: -.8px; }
-  h2 { margin: 26px 0 12px; font-size: 21px; letter-spacing: -.3px; display: flex; align-items: center; gap: 8px; }
-  h2 .more { margin-left: auto; font-size: 14px; font-weight: 500; color: var(--fire); cursor: pointer; }
+  body::before { content: ""; position: fixed; inset: -20% -10% auto; height: 70vh; pointer-events: none; z-index: 0;
+    background: radial-gradient(60% 50% at 70% 10%, rgba(255,122,47,.16), transparent 70%),
+                radial-gradient(50% 40% at 10% 0%, rgba(124,200,255,.10), transparent 70%); }
+  main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 14px 16px 110px; }
+  main.anim > * { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  main.anim > *:nth-child(2) { animation-delay: .03s; } main.anim > *:nth-child(3) { animation-delay: .06s; }
+  main.anim > *:nth-child(4) { animation-delay: .09s; } main.anim > *:nth-child(5) { animation-delay: .12s; }
+  main.anim > *:nth-child(6) { animation-delay: .15s; } main.anim > *:nth-child(n+7) { animation-delay: .18s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @media (prefers-reduced-motion: reduce) { main.anim > *, .flame, .bp .bpi.locked, .climber-glow { animation: none !important; } }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 18px; letter-spacing: -.3px; }
+  .logo svg { width: 30px; height: 30px; filter: drop-shadow(0 4px 12px rgba(124,200,255,.25)); }
+  .pill { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 8px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--line); font-size: 13px; font-weight: 700; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .pill .lv { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; color: #1a0d00;
+    background: linear-gradient(135deg, var(--gold), var(--fire)); }
+  h1 { margin: 0; font-size: 32px; line-height: 1.05; letter-spacing: -1px; font-weight: 800; }
+  h2 { margin: 28px 2px 12px; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--hint); font-weight: 700;
+    display: flex; align-items: center; gap: 8px; }
+  h2 .more { margin-left: auto; font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--fire2); cursor: pointer; }
   .muted { color: var(--hint); font-size: 13px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+  .card { position: relative; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025)); border: 1px solid var(--line);
+    border-radius: var(--r); padding: 16px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
   .card + .card { margin-top: 10px; }
   .row { display: flex; align-items: center; gap: 10px; }
   .grow { flex: 1; min-width: 0; }
   .num { font-variant-numeric: tabular-nums; }
-  .bar { height: 8px; border-radius: 8px; background: #222c38; overflow: hidden; }
-  .bar > i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--fire), var(--fire2)); transition: width .6s; }
-  .bar.ice > i { background: linear-gradient(90deg, #3a8dde, var(--ice)); }
-  .bar.ok > i { background: var(--ok); }
+  .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--fire), var(--fire2));
+    box-shadow: 0 0 12px rgba(255,122,47,.6); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .bar.ice > i { background: linear-gradient(90deg, #3a8dde, var(--ice)); box-shadow: 0 0 12px rgba(124,200,255,.5); }
+  .bar.ok > i { background: var(--ok); box-shadow: 0 0 12px rgba(62,224,161,.5); }
 
-  /* --- сегодня --- */
-  .hero { display: flex; align-items: flex-end; gap: 12px; }
-  .date { color: var(--hint); font-size: 14px; margin-bottom: 4px; }
-  .fire { display: flex; align-items: center; gap: 8px; }
-  .fire .flame { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
-    background: radial-gradient(circle at 50% 60%, rgba(255,138,61,.35), rgba(255,138,61,.05) 70%); }
-  .fire .flame.off { filter: grayscale(1); opacity: .55; }
-  .fire b { font-size: 40px; line-height: 1; letter-spacing: -1px; }
-  .fire small { display: block; color: var(--fire); font-size: 12px; font-weight: 600; }
-  .plan { margin-top: 16px; }
-  .plan .row { justify-content: space-between; color: var(--hint); font-size: 13px; margin-bottom: 7px; }
-  .plan .row b { color: var(--text); font-size: 16px; }
+  /* --- сегодня: огонь --- */
+  .hero { display: grid; justify-items: center; text-align: center; padding: 4px 0 6px; }
+  .hero .date { color: var(--hint); font-size: 13px; letter-spacing: .4px; text-transform: capitalize; }
+  .ring { position: relative; width: 196px; height: 196px; margin: 10px 0 6px; }
+  .ring svg.r { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ring .core { position: absolute; inset: 22px; border-radius: 50%; display: grid; place-items: center; align-content: center;
+    background: radial-gradient(circle at 50% 65%, rgba(255,122,47,.30), rgba(255,122,47,.04) 62%, transparent 70%); }
+  .ring.off .core { background: radial-gradient(circle at 50% 65%, rgba(140,150,165,.16), transparent 65%); }
+  .flame { width: 64px; height: 64px; animation: flick 2.4s ease-in-out infinite; transform-origin: 50% 90%;
+    filter: drop-shadow(0 0 16px rgba(255,122,47,.75)); }
+  .ring.off .flame { animation: none; filter: grayscale(1) opacity(.45); }
+  @keyframes flick { 0%,100% { transform: scale(1) rotate(-1deg); } 25% { transform: scale(1.04,.97) rotate(1.5deg); }
+    50% { transform: scale(.98,1.05) rotate(-1.5deg); } 75% { transform: scale(1.03,.99) rotate(1deg); } }
+  .ring b { display: block; font-size: 52px; line-height: .95; letter-spacing: -2px; font-weight: 800; margin-top: 2px; }
+  .ring small { font-size: 12px; color: var(--fire2); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+  .ring.off small { color: var(--hint); }
+  .sub { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chipx { padding: 6px 11px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: #cfd6e0; }
   .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 16px; text-align: center; }
-  .week .wd { font-size: 12px; color: var(--hint); margin-bottom: 6px; }
-  .week .d { height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 600;
-    background: var(--card); border: 1px solid var(--line); }
-  .week .d.done { background: linear-gradient(160deg, var(--fire), #ff6a3d); border-color: transparent; color: #1a0d00; }
-  .week .d.today { outline: 2px solid var(--fire); outline-offset: 2px; }
-  .week .d.future { color: #4c5a6b; }
-  .tip { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px;
-    background: linear-gradient(135deg, #1a2533, #141b24); }
-  .tip .av { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #223142; font-size: 22px; }
-  .tip p { margin: 2px 0 0; font-size: 14px; }
-  .tip p + p { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-  .step { background: linear-gradient(150deg, #2a1a10 0%, #1a1410 50%, #141b24 100%); border-color: #3a2a1d; }
-  .step .lbl { color: var(--fire2); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
-  .step .txt { font-size: 18px; font-weight: 600; margin: 6px 0 4px; }
-  .list .it { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); }
+  .week .wd { font-size: 11px; color: var(--dim); margin-bottom: 6px; font-weight: 600; }
+  .week .d { height: 44px; border-radius: 14px; display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    background: var(--glass); border: 1px solid var(--line); }
+  .week .d.done { background: linear-gradient(160deg, var(--fire2), var(--fire)); border-color: transparent; color: #241000;
+    box-shadow: 0 6px 18px -6px rgba(255,122,47,.8); }
+  .week .d.today { border-color: var(--fire); box-shadow: 0 0 0 3px rgba(255,122,47,.18); }
+  .week .d.future { color: var(--dim); background: transparent; }
+  .tip { display: flex; gap: 12px; align-items: center; margin-top: 14px; cursor: pointer; }
+  .tip .av { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 19px;
+    background: linear-gradient(135deg, rgba(124,200,255,.25), rgba(124,200,255,.06)); }
+  .tip p { margin: 0; font-size: 14px; font-weight: 500; }
+  .tip .n { flex: none; font-size: 12px; color: var(--hint); }
+  .tips-all p { margin: 0; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .tips-all p:first-child { border-top: 0; }
+  .step { overflow: hidden; border-color: rgba(255,122,47,.28);
+    background: radial-gradient(120% 90% at 100% 0%, rgba(255,122,47,.22), transparent 60%), linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
+  .step .lbl { color: var(--fire2); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+  .step .txt { font-size: 20px; font-weight: 700; margin: 8px 0 2px; letter-spacing: -.3px; line-height: 1.25; }
+  .step.isdone { border-color: rgba(62,224,161,.3); background: radial-gradient(120% 90% at 100% 0%, rgba(62,224,161,.16), transparent 60%), var(--glass); }
+  .list .it { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   .list .it:first-child { border-top: 0; padding-top: 2px; }
-  .list .ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--card2); flex: none; font-size: 17px; }
-  .chk { width: 34px; height: 34px; border-radius: 11px; border: 1.5px solid #3a4858; display: grid; place-items: center; flex: none;
-    background: transparent; color: var(--hint); cursor: pointer; padding: 0; }
-  .chk.on { background: var(--ok); border-color: var(--ok); color: #062014; }
-  .chk.skip { background: #2b3542; border-color: #2b3542; }
+  .list .it:last-child { padding-bottom: 2px; }
+  .list .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--glass2); flex: none; font-size: 17px; }
+  .chk { width: 38px; height: 38px; border-radius: 12px; border: 1.5px solid var(--line2); display: grid; place-items: center; flex: none;
+    background: transparent; color: var(--hint); cursor: pointer; padding: 0; transition: transform .15s; }
+  .chk:active { transform: scale(.88); }
+  .chk.on { background: var(--ok); border-color: var(--ok); color: #04210f; box-shadow: 0 4px 14px -4px rgba(62,224,161,.8); }
+  .chk.skip { background: var(--glass2); border-color: transparent; }
   .tag { font-size: 12px; color: var(--hint); }
-  .bp { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-  .bp .bpi { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 26px;
-    background: linear-gradient(150deg, #3a2a14, #24190f); }
-  .bp .bpi.locked { filter: grayscale(.8); opacity: .7; }
-  .bp.open { border-color: #4a3a1f; background: linear-gradient(135deg, #241b10, #141b24); }
+  .bp { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 13px 14px; }
+  .bp .bpi { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 25px;
+    background: linear-gradient(150deg, rgba(255,210,122,.28), rgba(255,122,47,.08)); }
+  .bp .bpi.locked { filter: grayscale(.85); opacity: .7; animation: wob 3.5s ease-in-out infinite; }
+  @keyframes wob { 0%,86%,100% { transform: rotate(0); } 89% { transform: rotate(-10deg); } 92% { transform: rotate(9deg); } 95% { transform: rotate(-5deg); } }
+  .bp.open { border-color: rgba(255,210,122,.3); background: linear-gradient(135deg, rgba(255,210,122,.12), rgba(255,255,255,.02)); }
 
   /* --- кнопки --- */
-  button.btn, label.btn { appearance: none; display: block; text-align: center; border: 0; width: 100%; border-radius: 14px; padding: 14px; font: inherit; font-weight: 700; font-size: 15px;
-    background: linear-gradient(135deg, var(--fire), #ff6a3d); color: #1a0d00; cursor: pointer; margin-top: 14px; }
-  button.btn.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); font-weight: 600; }
-  button.btn.done { background: rgba(60,207,142,.14); color: var(--ok); }
+  button.btn, label.btn { appearance: none; display: block; text-align: center; border: 0; width: 100%; border-radius: 16px; padding: 15px; font: inherit;
+    font-weight: 800; font-size: 15px; letter-spacing: .2px; color: #241000; cursor: pointer; margin-top: 14px;
+    background: linear-gradient(135deg, var(--fire2), var(--fire)); box-shadow: 0 10px 26px -10px rgba(255,122,47,.9), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: transform .15s, filter .15s; }
+  button.btn:active, label.btn:active { transform: scale(.97); filter: brightness(1.08); }
+  button.btn.ghost { background: var(--glass2); color: var(--text); border: 1px solid var(--line); font-weight: 650; box-shadow: none; }
+  button.btn.done { background: rgba(62,224,161,.12); color: var(--ok); box-shadow: none; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .btns button.btn { margin-top: 12px; }
+  .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tool { appearance: none; border: 1px solid var(--line); background: var(--glass); color: var(--text); border-radius: 18px; padding: 12px 4px 10px;
+    display: grid; justify-items: center; gap: 6px; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: transform .15s; }
+  .tool:active { transform: scale(.94); }
+  .tool span { font-size: 22px; line-height: 1; }
 
   /* --- маршрут --- */
   .chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; padding: 8px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; cursor: pointer; white-space: nowrap; }
-  .chip.on { background: #2a1d14; border-color: var(--fire); color: var(--fire2); }
-  .mnt { position: relative; border-radius: var(--r); overflow: hidden; background: linear-gradient(180deg, #13263a 0%, #0f1b29 60%, #0b0f14 100%); border: 1px solid var(--line); }
+  .chip { flex: none; padding: 8px 13px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font-size: 13px; cursor: pointer; white-space: nowrap; font-weight: 600; }
+  .chip.on { background: rgba(255,122,47,.14); border-color: rgba(255,122,47,.6); color: var(--fire2); }
+  .mnt { position: relative; border-radius: 26px; overflow: hidden; border: 1px solid var(--line);
+    background: linear-gradient(180deg, #0f2236 0%, #0a1420 55%, #06080c 100%); }
   .mnt svg { display: block; width: 100%; height: auto; }
-  .mnt .h { position: absolute; left: 16px; top: 14px; }
-  .mnt .h b { font-size: 30px; letter-spacing: -.8px; }
+  .mnt .h { position: absolute; left: 18px; top: 16px; }
+  .mnt .h b { font-size: 34px; letter-spacing: -1.2px; font-weight: 800; }
   .mnt .h span { color: var(--hint); font-size: 13px; }
-  .camps .it .ic.done { background: rgba(60,207,142,.18); }
-  .camps .it .ic.cur { background: rgba(255,138,61,.2); box-shadow: 0 0 0 2px var(--fire) inset; }
-  .late { color: var(--warn); font-size: 12px; font-weight: 600; }
+  .mnt .pct { display: inline-block; vertical-align: 6px; margin-left: 8px; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    background: rgba(255,122,47,.16); color: var(--fire2); border: 1px solid rgba(255,122,47,.35); }
+  .camps .it .ic.done { background: rgba(62,224,161,.16); }
+  .camps .it .ic.cur { background: rgba(255,122,47,.16); box-shadow: 0 0 0 1.5px var(--fire) inset, 0 0 18px -4px rgba(255,122,47,.8); }
+  .late { color: var(--warn); font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(255,179,71,.12); }
+  @keyframes pulse { 0%,100% { r: 10; opacity: .35; } 50% { r: 16; opacity: .08; } }
+  .climber-glow { animation: pulse 2s ease-in-out infinite; }
 
   /* --- восхождение/связка/профиль --- */
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .stats.two { grid-template-columns: 1fr 1fr; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 10px; }
-  .stat b { display: block; font-size: 24px; letter-spacing: -.5px; }
-  .stat span { font-size: 12px; color: var(--hint); }
-  .banner { position: relative; overflow: hidden; border-radius: var(--r); padding: 18px; border: 1px solid var(--line);
-    background: linear-gradient(135deg, #17324d 0%, #142333 60%, #101823 100%); }
-  .banner .k { font-size: 12px; color: var(--ice); font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
-  .banner .t { font-size: 24px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -.5px; }
-  .banner svg.deco { position: absolute; right: -10px; bottom: -6px; width: 55%; opacity: .5; pointer-events: none; }
+  .stat { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 14px 12px; }
+  .stat b { display: block; font-size: 26px; letter-spacing: -.8px; font-weight: 800; }
+  .stat span { font-size: 12px; color: var(--hint); font-weight: 500; }
+  .stat i { font-style: normal; font-size: 18px; display: block; margin-bottom: 6px; }
+  .banner { position: relative; overflow: hidden; border-radius: 26px; padding: 20px; border: 1px solid rgba(124,200,255,.22);
+    background: radial-gradient(90% 80% at 100% 0%, rgba(124,200,255,.25), transparent 60%), linear-gradient(160deg, #10263b 0%, #0b1522 60%, #080c12 100%);
+    box-shadow: 0 20px 50px -20px rgba(124,200,255,.35); }
+  .banner .k { font-size: 11px; color: var(--ice); font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; }
+  .banner .t { font-size: 26px; font-weight: 800; margin: 6px 0 4px; letter-spacing: -.6px; }
+  .banner svg.deco { position: absolute; right: -10px; bottom: -6px; width: 50%; opacity: .3; pointer-events: none; }
   .banner > :not(svg) { position: relative; z-index: 1; }
+  .banner.tri { border-color: rgba(255,210,122,.22); box-shadow: 0 20px 50px -20px rgba(255,179,71,.3);
+    background: radial-gradient(90% 80% at 100% 0%, rgba(255,179,71,.22), transparent 60%), linear-gradient(160deg, #2a1d0f 0%, #15110c 60%, #080a0e 100%); }
+  .banner.tri .k { color: var(--gold); }
   .rk { display: flex; align-items: center; gap: 10px; }
-  .rk .pos { width: 26px; text-align: center; font-weight: 700; color: var(--hint); }
+  .rk .pos { width: 26px; text-align: center; font-weight: 800; color: var(--hint); }
   .me { color: var(--fire2); font-weight: 700; }
-  .prof { display: flex; align-items: center; gap: 14px; }
-  .avatar { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800;
-    background: conic-gradient(var(--fire) var(--p, 0%), #263241 0); position: relative; }
-  .avatar::after { content: attr(data-l); position: absolute; inset: 5px; border-radius: 50%; background: #18212c; display: grid; place-items: center; }
-  .lvl { position: absolute; bottom: -4px; right: -4px; z-index: 2; background: var(--fire); color: #1a0d00; font-size: 12px; font-weight: 800; border-radius: 8px; padding: 2px 6px; }
+  .prof { display: grid; justify-items: center; text-align: center; gap: 6px; }
+  .avatar { width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; font-weight: 800;
+    background: conic-gradient(var(--fire2), var(--fire) var(--p, 0%), rgba(255,255,255,.08) 0); position: relative;
+    box-shadow: 0 0 40px -6px rgba(255,122,47,.55); }
+  .avatar::after { content: attr(data-l); position: absolute; inset: 6px; border-radius: 50%; background: #0d1118; display: grid; place-items: center; }
+  .lvl { position: absolute; bottom: -2px; right: 2px; z-index: 2; background: linear-gradient(135deg, var(--gold), var(--fire)); color: #241000;
+    font-size: 13px; font-weight: 800; border-radius: 10px; padding: 3px 8px; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+  .xp { width: 100%; max-width: 320px; }
 
   /* --- нижнее меню --- */
-  nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(11,15,20,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid var(--line); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 10; }
-  nav button { appearance: none; border: 0; background: none; color: var(--hint); font: inherit; font-size: 11px; display: grid; justify-items: center; gap: 3px; cursor: pointer; padding: 4px 0; }
-  nav button svg { width: 24px; height: 24px; padding: 4px 10px; box-sizing: content-box; border-radius: 10px; }
-  nav button.on { color: var(--text); font-weight: 600; }
-  nav button.on svg { background: rgba(255,138,61,.18); color: var(--fire); }
+  nav { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 536px; margin: 0 auto;
+    background: rgba(16,20,27,.78); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    border: 1px solid var(--line); border-radius: 24px; padding: 7px 6px; display: grid; grid-template-columns: repeat(5, 1fr); z-index: 10;
+    box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+  nav button { appearance: none; border: 0; background: none; color: var(--dim); font: inherit; font-size: 10.5px; font-weight: 600;
+    display: grid; justify-items: center; gap: 2px; cursor: pointer; padding: 4px 0; transition: color .2s; }
+  nav button svg { width: 23px; height: 23px; padding: 5px 12px; box-sizing: content-box; border-radius: 14px; transition: background .2s; }
+  nav button.on { color: var(--text); }
+  nav button.on svg { background: linear-gradient(135deg, rgba(255,179,71,.25), rgba(255,122,47,.18)); color: var(--fire2); box-shadow: 0 0 18px -4px rgba(255,122,47,.6); }
   .empty { text-align: center; padding: 60px 18px; }
+  footer { text-align: center; color: var(--dim); font-size: 12px; margin-top: 24px; }
   /* --- окна поверх (sheet), сообщения (toast) --- */
-  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
-  .sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: #111821; border: 1px solid var(--line); border-bottom: 0;
-    border-radius: 22px 22px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom)); animation: up .22s ease-out; }
-  @keyframes up { from { transform: translateY(40px); opacity: .4; } }
-  .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: #2b3746; margin: 0 auto 12px; }
-  .sheet h3 { margin: 4px 0 8px; font-size: 21px; letter-spacing: -.3px; }
-  .sheet .x { float: right; background: var(--card2); border: 0; color: var(--hint); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
-  .sheet .rich { white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
-  .sheet .rich code { background: var(--card2); padding: 1px 5px; border-radius: 6px; }
+  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    z-index: 30; display: flex; align-items: flex-end; justify-content: center; animation: fade .2s; }
+  @keyframes fade { from { opacity: 0; } }
+  .sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: linear-gradient(180deg, #131923, #0b0f15);
+    border: 1px solid var(--line); border-bottom: 0; border-radius: 28px 28px 0 0; padding: 10px 18px calc(24px + env(safe-area-inset-bottom));
+    animation: up .3s cubic-bezier(.2,.8,.2,1); }
+  @keyframes up { from { transform: translateY(60px); opacity: .3; } }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); margin: 0 auto 12px; }
+  .sheet h3 { margin: 4px 0 10px; font-size: 22px; letter-spacing: -.4px; }
+  .sheet .x { float: right; background: var(--glass2); border: 0; color: var(--hint); width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+  .sheet .rich { white-space: pre-wrap; font-size: 14px; line-height: 1.55; color: #d7dde6; }
+  .sheet .rich b { color: var(--text); }
+  .sheet .rich code { background: var(--glass2); padding: 1px 5px; border-radius: 6px; }
   .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
-  .opt { padding: 10px 13px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); cursor: pointer; font-size: 14px; }
-  .opt.on { border-color: var(--fire); background: #2a1d14; color: var(--fire2); font-weight: 600; }
-  .lbl2 { font-size: 13px; color: var(--hint); margin-top: 14px; }
-  .ans { display: block; width: 100%; text-align: left; margin-top: 10px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line);
-    color: var(--text); font: inherit; cursor: pointer; }
-  .ans:active { border-color: var(--fire); }
-  .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; width: calc(100% - 32px); max-width: 520px;
-    background: #1d2733; border: 1px solid #2f3e50; border-radius: 16px; padding: 13px 15px; font-size: 14px; white-space: pre-wrap; box-shadow: 0 10px 30px rgba(0,0,0,.4);
-    animation: up .2s ease-out; }
-  .toast.bad { border-color: #6a3030; background: #2a1717; }
+  .opt { padding: 10px 13px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); cursor: pointer; font-size: 14px; font-weight: 500; transition: transform .12s; }
+  .opt:active { transform: scale(.95); }
+  .opt.on { border-color: rgba(255,122,47,.7); background: rgba(255,122,47,.14); color: var(--fire2); font-weight: 700; }
+  .lbl2 { font-size: 11px; color: var(--hint); margin-top: 16px; letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
+  .ans { display: block; width: 100%; text-align: left; margin-top: 10px; padding: 15px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line);
+    color: var(--text); font: inherit; font-weight: 500; cursor: pointer; transition: transform .12s, border-color .12s; }
+  .ans:active { transform: scale(.98); border-color: var(--fire); }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; width: calc(100% - 32px); max-width: 520px;
+    background: rgba(26,33,43,.95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line2); border-radius: 18px;
+    padding: 13px 15px; font-size: 14px; white-space: pre-wrap; box-shadow: 0 16px 40px rgba(0,0,0,.5); animation: up .25s ease-out; }
+  .toast.bad { border-color: rgba(255,90,90,.4); background: rgba(48,20,20,.95); }
   button.btn[disabled] { opacity: .6; }
   button.btn.small { padding: 10px; font-size: 13px; margin-top: 8px; }
-  .x-goal { background: none; border: 0; color: #5d6b7c; font-size: 18px; cursor: pointer; padding: 4px 6px; }
-  .copy { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-top: 8px; }
-  .copy b { flex: 1; font-variant-numeric: tabular-nums; }
-  .copy button { background: var(--card2); border: 1px solid var(--line); color: var(--text); border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
-  .tariff { border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 10px; cursor: pointer; background: var(--card); }
-  .tariff.on { border-color: var(--fire); background: #22180f; }
-  .tariff .p { font-size: 20px; font-weight: 800; }
-  .sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .sw i { width: 46px; height: 28px; border-radius: 28px; background: #2b3542; position: relative; flex: none; transition: .2s; }
-  .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: .2s; }
-  .sw.on i { background: var(--ok); } .sw.on i::after { left: 21px; }
-  footer { text-align: center; color: #56657a; font-size: 12px; margin-top: 22px; }
+  .x-goal { background: none; border: 0; color: var(--dim); font-size: 17px; cursor: pointer; padding: 4px 6px; }
+  .copy { display: flex; align-items: center; gap: 8px; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; margin-top: 8px; }
+  .copy b { flex: 1; font-variant-numeric: tabular-nums; font-size: 16px; }
+  .copy button { background: var(--glass2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .tariff { border: 1px solid var(--line); border-radius: 18px; padding: 15px; margin-top: 10px; cursor: pointer; background: var(--glass); transition: transform .12s; }
+  .tariff:active { transform: scale(.98); }
+  .tariff.on { border-color: rgba(255,122,47,.7); background: radial-gradient(90% 90% at 100% 0%, rgba(255,122,47,.18), transparent 60%), var(--glass); box-shadow: var(--glow); }
+  .tariff .p { font-size: 22px; font-weight: 800; }
+  .sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+  .sw i { width: 48px; height: 29px; border-radius: 29px; background: rgba(255,255,255,.1); position: relative; flex: none; transition: .25s; }
+  .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 23px; height: 23px; border-radius: 50%; background: #fff; transition: .25s; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .sw.on i { background: var(--ok); } .sw.on i::after { left: 22px; }
+  /* --- награда --- */
+  #fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  .reward { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(0,0,0,.65); backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px); animation: fade .25s; padding: 24px; }
+  .reward .box { width: 100%; max-width: 340px; text-align: center; border-radius: 28px; padding: 26px 20px 20px; border: 1px solid rgba(255,210,122,.35);
+    background: radial-gradient(100% 70% at 50% 0%, rgba(255,210,122,.28), transparent 70%), linear-gradient(180deg, #1c1710, #0c0f14);
+    box-shadow: 0 30px 80px -20px rgba(255,179,71,.5); animation: pop .55s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+  .reward .big { font-size: 74px; line-height: 1; animation: bounce 1s .3s ease-in-out; filter: drop-shadow(0 8px 24px rgba(255,179,71,.6)); }
+  @keyframes bounce { 30% { transform: translateY(-14px) rotate(-8deg); } 60% { transform: translateY(0) rotate(6deg); } }
+  .reward .k { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 800; color: var(--gold); margin-top: 12px; }
+  .reward .v { font-size: 20px; font-weight: 800; margin: 8px 0 2px; letter-spacing: -.3px; }
 </style>
 </head>
 <body>
 <main id="app"><div class="empty"><div style="font-size:48px">🏔</div><p class="muted">Загружаю…</p></div></main>
 <nav id="nav" hidden></nav>
+<canvas id="fx"></canvas>
 <script>
 (function () {
   "use strict";
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) {
     tg.ready(); tg.expand();
-    try { tg.setHeaderColor("#0b0f14"); tg.setBackgroundColor("#0b0f14"); } catch (e) {}
+    try { tg.setHeaderColor("#06080c"); tg.setBackgroundColor("#06080c"); tg.setBottomBarColor && tg.setBottomBarColor("#06080c"); } catch (e) {}
   }
   const app = document.getElementById("app"), nav = document.getElementById("nav");
 
@@ -221,7 +297,7 @@
   }
   const daysWord = n => plural(n, "день", "дня", "дней");
   const haptic = t => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t || "light"); } catch (e) {} };
-  let D = null, tab = "today", routeIdx = 0;
+  let D = null, tab = "today", routeIdx = 0, animNext = true, lastFire = null;
 
   function openBot(what) {
     haptic("medium");
@@ -259,9 +335,17 @@
   // кнопка «в работе», пока ждём ответ
   async function act(el, action, data, done) {
     if (el) { el.disabled = true; el.dataset.t = el.innerHTML; el.innerHTML = "⏳"; }
+    const bpBefore = !!(D && D.bp && D.bp.open);
     const j = await call(action, data);
     if (el && document.body.contains(el)) { el.disabled = false; el.innerHTML = el.dataset.t; }
-    if (j && j.ok) { haptic("medium"); if (j.msg) toast(j.msg); if (done) done(j); }
+    if (j && j.ok) {
+      try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
+      if (j.msg) toast(j.msg);
+      const win = (action === "step" || action === "task") && !(data && data.status === "skipped") && !/уже отмечен|уже отмечена/.test(j.msg || "");
+      if (win && !bpBefore && D.bp && D.bp.open) setTimeout(() => __showReward(), 450);
+      else if (win || action === "route_build" || action === "ch_join" || action === "tri_join") confetti(80);
+      if (done) done(j);
+    }
     return j;
   }
   let toastT = 0;
@@ -428,7 +512,7 @@
   };
 
   window.__go = openBot;
-  window.__tab = t => { haptic(); tab = t; render(); window.scrollTo(0, 0); };
+  window.__tab = t => { haptic(); if (t !== tab) animNext = true; tab = t; render(); window.scrollTo(0, 0); };
   window.__route = i => { haptic(); routeIdx = i; render(); };
   window.__shareRope = () => share(`https://t.me/${D.bot}?start=rope_${D.id}`,
     "Пошли со мной в связку на «Зимнее восхождение» — 31 день шагов к своим целям 🏔");
@@ -437,7 +521,7 @@
 
   // ---------- иконки ----------
   const I = {
-    flame: (c = "#ff8a3d") => `<svg width="34" height="34" viewBox="0 0 24 24"><defs><linearGradient id="fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a2a"/><stop offset="1" stop-color="${c === "off" ? "#888" : "#ffc04d"}"/></linearGradient></defs><path fill="url(#fg)" d="M12 2c.6 3.2-1.2 4.8-2.6 6.4C8 10 7 11.6 7 14a5 5 0 0 0 10 0c0-2-1-3.5-2-4.6.1 1.6-.5 2.8-1.6 3.3.4-3.3-.6-7.4-1.4-10.7Z"/><path fill="#fff3d6" opacity=".85" d="M12 21a3 3 0 0 1-3-3c0-1.5 1-2.4 1.9-3.3.3 1 1 1.6 1.8 1.8-.2-1 .2-2 .8-2.6.9 1 1.5 2.4 1.5 4.1a3 3 0 0 1-3 3Z"/></svg>`,
+    flame: () => `<svg class="flame" viewBox="0 0 64 64"><defs><linearGradient id="fo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff4d1f"/><stop offset=".55" stop-color="#ff7a2f"/><stop offset="1" stop-color="#ffd27a"/></linearGradient><linearGradient id="fi" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#fff6dc"/></linearGradient></defs><path fill="url(#fo)" d="M32 4c2 9-3 14-7.5 19S16 33 16 40a16 16 0 0 0 32 0c0-6.5-3.2-11.2-6.4-14.6.3 5-1.6 8.8-5 10.4 1.3-10.5-1.9-23.4-4.6-31.8Z"/><path fill="url(#fi)" d="M32 58a9 9 0 0 1-9-9c0-4.6 3-7.3 5.8-10 .9 3.1 3 4.8 5.4 5.4-.6-3.1.6-6.1 2.4-7.9 2.8 3.1 4.4 7.3 4.4 12.5a9 9 0 0 1-9 9Z"/></svg>`,
     logo: `<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#1b2430"/><path d="M4 25 13 11l4 6 3-4 8 12Z" fill="#6cc4ff"/><path d="M13 11l2.3 3.5-1.6-.6-1.5 1.6-1.4-1.3Z" fill="#fff"/><path d="M13 11V5l5 2-5 2" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="1"/></svg>`,
     today: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.5 2.6-1 3.9-2.1 5.2C8.8 9.5 8 10.8 8 12.8a4 4 0 0 0 8 0c0-1.6-.8-2.8-1.6-3.7.1 1.3-.4 2.2-1.3 2.6.3-2.6-.5-5.9-1.1-8.7Z"/><path d="M5 21h14"/></svg>`,
     route: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6-10 4 6 2-3 6 7Z"/><path d="M9 10V4l4 1.5L9 7"/></svg>`,
@@ -456,161 +540,173 @@
     for (const t of (r.t || [])) if (t[4] || (t[3] === "todo" && items.filter(x => x.task).length < 2)) items.push({ task: true, done: t[3] !== "todo" });
     return items;
   }
-
+  function ring(frac, on) {
+    const R = 88, C = 2 * Math.PI * R, f = Math.max(0, Math.min(1, frac));
+    return `<svg class="r" viewBox="0 0 196 196"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff7a2f"/></linearGradient></defs>
+      <circle cx="98" cy="98" r="${R}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="9"/>
+      <circle cx="98" cy="98" r="${R}" fill="none" stroke="${on ? "url(#rg)" : "#3a4350"}" stroke-width="9" stroke-linecap="round"
+        stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - f)}" style="transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1);filter:${on ? "drop-shadow(0 0 6px rgba(255,122,47,.7))" : "none"}"/></svg>`;
+  }
+  let tipsOpen = false;
   function viewToday() {
-    const items = planItems(), done = items.filter(x => x.done).length;
-    const week = D.week.map(d => `<div><div class="wd">${d[1]}</div><div class="d num ${d[2] ? "done" : ""} ${d[3] ? "today" : ""} ${d[4] ? "future" : ""}">${d[0]}</div></div>`).join("");
-    let h = `
-      <div class="hero">
-        <div class="grow"><div class="date">${esc(D.date)}</div><h1>Сегодня</h1></div>
-        <div class="fire"><div class="flame ${D.today.done ? "" : "off"}">${I.flame(D.today.done ? "" : "off")}</div>
-          <div><b class="num">${D.fire}</b><small>${plural(D.fire, "день", "дня", "дней")} подряд</small></div></div>
-      </div>
-      <div class="plan"><div class="row"><span>План дня</span><b class="num">${done} / ${items.length || 0}</b></div>${bar(items.length ? done / items.length : 0)}</div>
+    const items = planItems(), done = items.filter(x => x.done).length, on = D.today.done;
+    const week = D.week.map(d => `<div><div class="wd">${d[1]}</div><div class="d num ${d[2] ? "done" : ""} ${d[3] ? "today" : ""} ${d[4] ? "future" : ""}">${d[2] ? "🔥" : d[0]}</div></div>`).join("");
+    let h = `<div class="hero"><div class="date">${esc(D.date)}</div>
+        <div class="ring ${on ? "" : "off"}">${ring(items.length ? done / items.length : 0, on)}
+          <div class="core">${I.flame()}<b class="num" data-count="${D.fire}">${D.fire}</b><small>${plural(D.fire, "день", "дня", "дней")} подряд</small></div></div>
+        <div class="sub"><span class="chipx">План ${done}/${items.length || 0}</span><span class="chipx">🏆 Рекорд ${D.best}</span>${D.r[0] ? `<span class="chipx">🏔 ${nf(D.r[0].h)} м</span>` : ""}</div></div>
       <div class="week">${week}</div>`;
     if (D.tips && D.tips.length) {
-      h += `<div class="card tip"><div class="av">🧭</div><div class="grow"><div class="tag">Проводник говорит</div>${D.tips.map(t => `<p>${esc(t)}</p>`).join("")}</div></div>`;
+      h += `<div class="card tip" onclick="__tips()"><div class="av">🧭</div><p class="grow">${esc(D.tips[0])}</p>${D.tips.length > 1 ? `<span class="n">+${D.tips.length - 1} ›</span>` : ""}</div>`;
     }
     h += backpackCard();
     const r = D.r[0];
     if (r) {
       h += `<h2>Шаг дня</h2>
-        <div class="card step"><div class="lbl">👣 ${esc(r.g)}</div><div class="txt">${esc(r.st)}</div>
-        <div class="muted">Шаг поднимает на маршруте и держит серию 🔥</div>
-        ${D.today.done ? `<button class="btn done" disabled>✓ Шаг сделан — до завтра!</button>` : `<button class="btn" onclick="__step(this)">✅ Сделал</button>`}</div>`;
+        <div class="card step ${on ? "isdone" : ""}"><div class="lbl">👣 ${esc(r.g)}</div><div class="txt">${esc(r.st)}</div>
+        ${on ? `<button class="btn done" disabled>✓ Сделано — серия горит</button>` : `<button class="btn" onclick="__step(this)">✅ Сделал</button>`}</div>`;
       const todo = (r.t || []).filter(t => t[3] === "todo" || t[4]);
       if (todo.length) {
-        h += `<h2>Задачи лагеря <span class="more" onclick="__tab('route')">Маршрут ›</span></h2><div class="card list">` +
+        h += `<h2>Задачи лагеря <span class="more" onclick="__tab('route')">Все ›</span></h2><div class="card list">` +
           todo.slice(0, 4).map(t => taskRow(t)).join("") + `</div>`;
       }
     } else if (D.g.length) {
-      h += `<h2>Шаг дня</h2><div class="card"><div class="txt" style="font-weight:600">У цели «${esc(D.g[0][1])}» ещё нет маршрута</div>
-        <div class="muted">Я разобью её на 4 лагеря с задачами и буду каждое утро давать шаг.</div>
+      h += `<h2>Шаг дня</h2><div class="card step"><div class="lbl">🎯 ${esc(D.g[0][1])}</div><div class="txt">Построй маршрут — и каждое утро будет шаг</div>
         <button class="btn" onclick="__wizard(${D.g[0][3] || 0})">🗺 Построить маршрут</button></div>`;
     } else {
-      h += `<h2>С чего начать</h2><div class="card"><div style="font-weight:600">Подключи меня к своему каналу-дневнику</div>
-        <div class="muted">Пиши посты как обычно, а цели отмечай <b>#цель</b>. Я построю маршрут и буду вести тебя каждый день.</div>
+      h += `<h2>С чего начать</h2><div class="card step"><div class="lbl">📢 Канал-дневник</div><div class="txt">Подключи свой канал и напиши <b>#цель</b></div>
         <button class="btn" onclick="__connect()">➕ Подключить канал</button></div>`;
     }
     return h;
   }
+  window.__tips = () => { haptic(); sheet(`<h3>🧭 Проводник говорит</h3><div class="tips-all">${D.tips.map(t => `<p>${esc(t)}</p>`).join("")}</div>`); };
 
   function backpackCard() {
     const b = D.bp || {};
     if (!D.r.length && !b.open) return "";
-    const icon = b.kind === "meters" ? "🏔 " : "";
     if (b.open) {
-      return `<div class="card bp open"><div class="bpi">🎒</div><div class="grow"><div class="tag">Рюкзак дня открыт · всего ${b.n}</div>
-        <div style="font-weight:600;margin-top:2px">${icon}${esc(b.text.replace(/^🎒 Рюкзак дня: /, ""))}</div></div></div>`;
+      return `<div class="card bp open" onclick="__showReward(true)"><div class="bpi">${rewardIcon(b.kind)}</div><div class="grow"><div class="tag">Рюкзак открыт · всего ${b.n}</div>
+        <div style="font-weight:700;margin-top:2px">${esc(rewardShort(b))}</div></div><span class="tag">›</span></div>`;
     }
-    return `<div class="card bp"><div class="bpi locked">🎒</div><div class="grow"><div style="font-weight:600">Рюкзак дня</div>
-      <div class="muted">Сделай шаг — внутри метры, опыт, кислород или совет проводника.</div></div><span class="tag">🔒</span></div>`;
+    return `<div class="card bp"><div class="bpi locked">🎒</div><div class="grow"><div style="font-weight:700">Рюкзак дня</div>
+      <div class="muted">Открой шагом</div></div><span class="tag">🔒</span></div>`;
+  }
+  const rewardIcon = k => ({ meters: "🏔", xp: "⭐", oxygen: "🫁", wisdom: "🧭" }[k] || "🎒");
+  function rewardShort(b) {
+    const t = (b.text || "").replace(/^🎒 Рюкзак дня: /, "");
+    if (b.kind === "wisdom") return "Совет проводника · +10 опыта";
+    return t.replace(/ \(добавятся.*\)$/, "").replace(/^[⭐🫁] /u, "");
   }
 
   function taskRow(t) {
     const st = t[3];
     const btn = st === "done" ? `<span class="chk on">${I.check}</span>` : st === "skipped" ? `<span class="chk skip">⏭</span>`
       : `<button class="chk" onclick="__task(this, ${t[0]})" aria-label="Выполнить">${I.check}</button>`;
-    return `<div class="it"><div class="ic">📌</div><div class="grow"><div style="${st !== "todo" ? "color:var(--hint);text-decoration:line-through" : ""}">${esc(t[2])}</div><div class="tag">#задача ${t[1]}</div></div>${btn}</div>`;
+    return `<div class="it"><div class="grow"><div style="font-weight:500;${st !== "todo" ? "color:var(--hint);text-decoration:line-through" : ""}">${esc(t[2])}</div><div class="tag">#задача ${t[1]}</div></div>${btn}</div>`;
   }
 
   // ---------- вкладка «Маршрут» ----------
   function mountain(r) {
-    // склон: точки лагерей по высоте; альпинист на текущей высоте
-    const W = 360, H = 200, n = r.c.length;
-    const pts = [[20, 185]];
-    for (let i = 0; i < n; i++) { const f = (i + 1) / n; pts.push([20 + f * 300, 185 - f * 150]); }
+    const W = 360, H = 210, n = r.c.length;
+    const pts = [[22, 192]];
+    for (let i = 0; i < n; i++) { const f = (i + 1) / n; pts.push([22 + f * 296, 192 - f * 150]); }
     const path = "M" + pts.map(p => p.join(",")).join(" L");
-    const pos = (() => { const x = 20 + r.f * 300; return [x, 185 - r.f * 150]; })();
+    const pos = [22 + r.f * 296, 192 - r.f * 150];
     const camps = r.c.map((c, i) => {
-      const [x, y] = pts[i + 1], col = c[2] === 2 ? "#3ccf8e" : c[2] === 1 ? "#ff8a3d" : "#3a4858";
-      return `<circle cx="${x}" cy="${y}" r="7" fill="#0f1b29" stroke="${col}" stroke-width="3"/>${c[2] === 2 ? `<path d="m${x - 3} ${y} 2 2 4-4" stroke="#3ccf8e" stroke-width="2" fill="none"/>` : ""}`;
+      const [x, y] = pts[i + 1], col = c[2] === 2 ? "#3ee0a1" : c[2] === 1 ? "#ff7a2f" : "#3b4554";
+      return `<circle cx="${x}" cy="${y}" r="8" fill="#0a1420" stroke="${col}" stroke-width="3"/>${c[2] === 2 ? `<path d="m${x - 3.5} ${y} 2.5 2.5 4.5-4.5" stroke="#3ee0a1" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : ""}`;
     }).join("");
-    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
-      <path d="M0 200 L60 120 L95 150 L170 60 L215 110 L250 80 L320 30 L360 70 L360 200Z" fill="#132233"/>
-      <path d="M0 200 L40 170 L120 190 L200 150 L270 170 L360 140 L360 200Z" fill="#0e1824"/>
-      <path d="${path}" fill="none" stroke="#2b3b4e" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>
-      <path d="M20,185 L${pos[0]},${pos[1]}" fill="none" stroke="#ff8a3d" stroke-width="3.5" stroke-linecap="round"/>
+    const stars = Array.from({ length: 26 }, (_, i) => `<circle cx="${(i * 97) % 360}" cy="${(i * 53) % 90}" r="${i % 3 ? .8 : 1.3}" fill="#fff" opacity="${.25 + (i % 4) * .15}"/>`).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>
+        <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3550"/><stop offset="1" stop-color="#0b1724"/></linearGradient>
+        <linearGradient id="tr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff7a2f"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs>
+      ${stars}
+      <path d="M0 210 L60 120 L95 150 L170 55 L215 108 L250 78 L320 26 L360 66 L360 210Z" fill="url(#m1)"/>
+      <path d="M170 55 l12 15 -8-3 -6 7 -7-8 -6 4Z M320 26 l11 14 -7-3 -6 6 -6-7Z" fill="#dfe9f5" opacity=".75"/>
+      <path d="M0 210 L40 178 L120 198 L200 158 L270 178 L360 146 L360 210Z" fill="#08111b"/>
+      <path d="${path}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <path d="M22,192 L${pos[0]},${pos[1]}" fill="none" stroke="url(#tr)" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 0 5px rgba(255,122,47,.8))"/>
       ${camps}
-      <path d="M${pts[n][0]} ${pts[n][1] - 8} v-22 l14 5 -14 5" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="1.5"/>
-      <circle cx="${pos[0]}" cy="${pos[1]}" r="10" fill="#ff8a3d" opacity=".25"/><circle cx="${pos[0]}" cy="${pos[1]}" r="5.5" fill="#ffb547" stroke="#fff" stroke-width="2"/>
+      <path d="M${pts[n][0]} ${pts[n][1] - 9} v-24 l15 5.5 -15 5.5" fill="#ff7a2f" stroke="#ff7a2f" stroke-width="1.5" stroke-linejoin="round"/>
+      <circle class="climber-glow" cx="${pos[0]}" cy="${pos[1]}" r="12" fill="#ff7a2f" opacity=".3"/><circle cx="${pos[0]}" cy="${pos[1]}" r="6.5" fill="#ffd27a" stroke="#fff" stroke-width="2.2"/>
     </svg>`;
   }
 
   function viewRoute() {
     const free = D.g.filter(g => !g[2]);
-    const newRoutes = () => free.length ? `<h2>🎯 Цели без маршрута</h2><div class="card list">` + free.map(g => `<div class="it"><div class="ic num">${g[0]}</div><div class="grow">${esc(g[1])}</div><button class="btn small" style="width:auto;margin:0;padding:9px 12px" onclick="__wizard(${g[3]})">🗺 Маршрут</button></div>`).join("") + `</div>` : "";
+    const newRoutes = () => free.length ? `<h2>Цели без маршрута</h2><div class="card list">` + free.map(g => `<div class="it"><div class="ic">🎯</div><div class="grow" style="font-weight:600">${esc(g[1])}</div><button class="btn small" style="width:auto;margin:0;padding:9px 13px" onclick="__wizard(${g[3]})">🗺 Маршрут</button></div>`).join("") + `</div>` : "";
     if (!D.r.length) {
-      if (free.length) return `<h1>Маршрут</h1><p class="muted" style="margin:6px 0 0">Выбери цель — я разобью её на 4 лагеря с задачами и буду каждое утро давать шаг.</p>` + newRoutes();
-      return `<h1>Маршрут</h1><div class="card" style="margin-top:16px"><div style="font-weight:600">Маршрута пока нет</div>
-        <div class="muted">${D.ch.length ? "Напиши в канале пост <b>#цель …</b> — цель появится здесь, и я построю к ней путь из 4 лагерей." : "Подключи меня к своему каналу-дневнику и напиши там <b>#цель …</b> — я построю путь из 4 лагерей: базовый, лагерь 1, лагерь 2 и вершина."}</div>
+      if (free.length) return `<h1>Маршрут</h1>` + newRoutes();
+      return `<h1>Маршрут</h1><div class="card step" style="margin-top:16px"><div class="lbl">🗺 Маршрута пока нет</div>
+        <div class="txt">${D.ch.length ? "Напиши в канале <b>#цель …</b>" : "Подключи канал и напиши <b>#цель …</b>"}</div>
+        <div class="muted">4 лагеря · задачи · шаг каждый день</div>
         ${D.ch.length ? `<button class="btn ghost" onclick="__refresh(this)">↻ Обновить</button>` : `<button class="btn" onclick="__connect()">➕ Подключить канал</button>`}</div>`;
     }
     const r = D.r[Math.min(routeIdx, D.r.length - 1)];
-    let h = `<h1>Маршрут</h1><div style="height:12px"></div>`;
+    let h = `<h1>Маршрут</h1><div style="height:14px"></div>`;
     if (D.r.length > 1) h += `<div class="chips">${D.r.map((x, i) => `<div class="chip ${x === r ? "on" : ""}" onclick="__route(${i})">🎯 ${esc(x.g)}</div>`).join("")}</div>`;
-    h += `<div class="mnt"><div class="h"><b class="num">${nf(r.h)} м</b> <span>из 7 134 · ${pct(r.f)}%</span><div class="muted">🎯 ${esc(r.g)}</div></div>${mountain(r)}</div>
-      <div class="stats" style="margin-top:10px"><div class="stat"><b class="num">${r.n}</b><span>${plural(r.n, "шаг", "шага", "шагов")}</span></div>
-      <div class="stat"><b class="num">${r.c.filter(c => c[2] === 2).length}/${r.c.length}</b><span>лагерей</span></div>
-      <div class="stat"><b class="num">${(r.t || []).filter(t => t[3] !== "todo").length}/${(r.t || []).length}</b><span>задач лагеря</span></div></div>
-      <h2>Лагеря</h2><div class="card list camps">` +
-      r.c.map(c => `<div class="it"><div class="ic ${c[2] === 2 ? "done" : c[2] === 1 ? "cur" : ""}">${c[2] === 2 ? "✅" : c[2] === 1 ? "📍" : "▫️"}</div>
+    h += `<div class="mnt"><div class="h"><b class="num">${nf(r.h)} м</b><span class="pct">${pct(r.f)}%</span><div class="muted">🎯 ${esc(r.g)}</div></div>${mountain(r)}</div>
+      <div class="stats" style="margin-top:10px"><div class="stat"><i>👣</i><b class="num">${r.n}</b><span>${plural(r.n, "шаг", "шага", "шагов")}</span></div>
+      <div class="stat"><i>⛺</i><b class="num">${r.c.filter(c => c[2] === 2).length}/${r.c.length}</b><span>лагерей</span></div>
+      <div class="stat"><i>📌</i><b class="num">${(r.t || []).filter(t => t[3] !== "todo").length}/${(r.t || []).length}</b><span>задач</span></div></div>`;
+    if (r.t && r.t.length) h += `<h2>${esc((r.c[r.cur] || [""])[0])} · задачи</h2><div class="card list">${r.t.map(taskRow).join("")}</div>`;
+    if (live()) {
+      h += `<h2>Управление</h2><div class="tools">
+        <button class="tool" onclick="__delay(this, ${r.id})"><span>🧭</span>+7 дней</button>
+        <button class="tool" onclick="__skipMenu(${r.id})"><span>⏭</span>Пропуск</button>
+        <button class="tool" onclick="__publish(this, ${r.id})"><span>📢</span>В канал</button>
+        <button class="tool" onclick="__endRoute(${r.id})"><span>🏁</span>Завершить</button></div>`;
+    }
+    h += `<h2>Лагеря</h2><div class="card list camps">` +
+      r.c.map(c => `<div class="it"><div class="ic ${c[2] === 2 ? "done" : c[2] === 1 ? "cur" : ""}">${c[2] === 2 ? "✅" : c[2] === 1 ? "📍" : "·"}</div>
         <div class="grow"><div style="font-weight:600">${esc(c[0])}</div><div class="tag">${esc(c[1])}${c[3] ? " · до " + esc(c[3]) : ""}</div></div>
         ${c[4] ? `<span class="late">отстаёт</span>` : ""}</div>`).join("") + `</div>`;
-    if (r.t && r.t.length) h += `<h2>Задачи: ${esc((r.c[r.cur] || [""])[0])}</h2><div class="card list">${r.t.map(taskRow).join("")}</div>`;
-    h += `<p class="muted" style="margin-top:12px">Шаг дня поднимает между задачами, задача открывает путь дальше. Можно отмечать и в канале: <b>#шаг</b>, <b>#задача N</b>.</p>`;
-    if (live()) {
-      h += `<h2>🧭 Управление</h2><div class="btns">
-        <button class="btn ghost" onclick="__delay(this, ${r.id})">🧭 +7 дней к графику</button>
-        <button class="btn ghost" onclick="__skipMenu(${r.id})">⏭ Пропустить задачу</button>
-        <button class="btn ghost" onclick="__publish(this, ${r.id})">📢 Карту в канал</button>
-        <button class="btn ghost" onclick="__endRoute(${r.id})">🏁 Завершить</button></div>`;
-    }
     return h + newRoutes();
   }
 
   // ---------- вкладка «Восхождение» ----------
-  const deco = `<svg class="deco" viewBox="0 0 200 100"><path d="M0 100 L50 45 L75 65 L120 15 L160 60 L200 35 L200 100Z" fill="#6cc4ff" opacity=".35"/><path d="M120 15 l10 13 -7-2 -6 6 -6-7Z" fill="#fff"/></svg>`;
+  const deco = `<svg class="deco" viewBox="0 0 200 100"><path d="M0 100 L50 45 L75 65 L120 15 L160 60 L200 35 L200 100Z" fill="#7cc8ff" opacity=".35"/><path d="M120 15 l10 13 -7-2 -6 6 -6-7Z" fill="#fff"/></svg>`;
   function viewClimb() {
     const w = D.w;
     let h = `<h1>Восхождение</h1><div style="height:14px"></div>`;
     if (!w.in) {
       h += w.open ? `<div class="banner">${deco}<div class="k">❄️ Челлендж · с 1 января</div><div class="t">Зимнее восхождение</div>
-        <div class="muted" style="max-width:75%">31 день шагов к своей цели. Пик Ленина 7 134 м, связки с друзьями, общий рейтинг. Уже идут: ${w.n}</div>
+        <div class="muted">31 день · пик 7 134 м · идут: ${w.n}</div>
         <div class="btns"><button class="btn ghost" onclick="__info(this,'challenge')">Правила</button><button class="btn" onclick="__join(this,'challenge')">❄️ Записаться</button></div></div>`
         : `<div class="card muted">Запись на «Зимнее восхождение» закрыта.</div>`;
     } else {
       const tag = w.st === "before" ? "старт 1 января" : (w.st === "run" ? `день ${w.day} из ${w.days}` : "завершён");
-      h += `<div class="banner">${deco}<div class="k">❄️ ${tag}</div><div class="t">Зимнее восхождение</div>
-        <div class="row" style="margin-top:10px"><div class="grow">${bar(w.alt / w.peak, "ice")}</div><b class="num">${nf(w.alt)} м</b></div>
-        <div class="muted">из ${nf(w.peak)} м · участник №${w.no}</div>${live() ? `<button class="btn ghost small" onclick="__info(this,'challenge')">Правила и рейтинг</button>` : ""}</div>
+      h += `<div class="banner">${deco}<div class="k">❄️ ${tag}</div><div class="t">${nf(w.alt)} м</div>
+        <div class="row" style="margin-top:8px"><div class="grow">${bar(w.alt / w.peak, "ice")}</div><span class="muted num">из ${nf(w.peak)}</span></div>
+        ${live() ? `<button class="btn ghost small" onclick="__info(this,'challenge')">Правила и рейтинг</button>` : ""}</div>
         <div class="stats" style="margin-top:10px">` +
         (w.st === "before"
-          ? `<div class="stat"><b class="num">${w.left}</b><span>${daysWord(w.left)} до старта</span></div><div class="stat"><b>№${w.no}</b><span>участник</span></div>`
-          : `<div class="stat"><b class="num">${w.place}</b><span>место из ${w.total}</span></div><div class="stat"><b>${w.st === "run" ? (w.done ? "✅" : "⬜") : "🏁"}</b><span>сегодня</span></div>`) +
-        `<div class="stat"><b class="num">${w.oxy}</b><span>🫁 кислород</span></div></div>`;
+          ? `<div class="stat"><i>⏳</i><b class="num">${w.left}</b><span>${daysWord(w.left)} до старта</span></div><div class="stat"><i>🎫</i><b>№${w.no}</b><span>участник</span></div>`
+          : `<div class="stat"><i>🏆</i><b class="num">${w.place}</b><span>место из ${w.total}</span></div><div class="stat"><i>📅</i><b>${w.st === "run" ? (w.done ? "✅" : "—") : "🏁"}</b><span>сегодня</span></div>`) +
+        `<div class="stat"><i>🫁</i><b class="num">${w.oxy}</b><span>кислород</span></div></div>`;
       if (w.st === "before" && w.prep) {
         const dn = w.prep.filter(p => p[0]).length;
-        h += `<h2>🎒 Сборы <span class="more" style="color:var(--hint)">${dn}/${w.prep.length}</span></h2><div class="card">${bar(dn / w.prep.length, "ok")}<div class="list" style="margin-top:8px">` +
+        h += `<h2>🎒 Сборы <span class="more" style="color:var(--hint)">${dn}/${w.prep.length}</span></h2><div class="card">${bar(dn / w.prep.length, "ok")}<div class="list" style="margin-top:10px">` +
           w.prep.map(p => `<div class="it"><div class="ic">${p[0] ? "✅" : "⬜"}</div><div class="grow" style="${p[0] ? "color:var(--hint)" : ""}">${esc(p[1])}</div></div>`).join("") + `</div></div>`;
       }
     }
     if (w.top && w.top.length) {
-      h += `<h2>🏆 Рейтинг</h2><div class="card list">` + w.top.map((t, i) => `<div class="it rk"><span class="pos">${["🥇", "🥈", "🥉"][i] || i + 1}</span><span class="grow">${esc(t[0])}</span><b class="num">${nf(t[1])} м</b></div>`).join("") + `</div>`;
+      h += `<h2>Рейтинг</h2><div class="card list">` + w.top.map((t, i) => `<div class="it rk"><span class="pos">${["🥇", "🥈", "🥉"][i] || i + 1}</span><span class="grow" style="font-weight:600">${esc(t[0])}</span><b class="num">${nf(t[1])} м</b></div>`).join("") + `</div>`;
     }
     const t = D.tri;
     if (t.in) {
-      h += `<h2>🏅 Триатлон Шерпы</h2><div class="card">` +
-        (t.place ? `<div class="row" style="margin-bottom:6px"><b class="num" style="font-size:22px">${t.score}</b><span class="muted">из ${t.max} · место ${t.place} из ${t.total}</span></div>` : `<div class="muted" style="margin-bottom:6px">Участник №${t.no} · старт ${esc(t.start)} · 🫁 ${t.oxy}</div>`) +
-        t.s.map(s => `<div style="margin-top:10px"><div class="row"><span class="grow"><b>${s[0]} ${esc(s[1])}</b>${s[5] ? " 🧭" : ""}${s[4] ? ` <span class="late">сейчас</span>` : ""}</span><span class="tag">${esc(s[6])}</span></div>
-          <div class="row" style="margin-top:6px"><div class="grow">${bar(s[2], s[2] >= 1 ? "ok" : "")}</div><span class="tag num">${pct(s[2])}% · ${esc(s[3])}</span></div></div>`).join("") +
-        `<button class="btn ghost" onclick="__info(this,'tri')">Правила и рейтинг</button></div>`;
+      h += `<h2>Триатлон Шерпы</h2><div class="banner tri"><div class="k">🏅 ${t.place ? `место ${t.place} из ${t.total}` : `участник №${t.no} · старт ${esc(t.start)}`}</div>
+        <div class="t">${t.place ? `${t.score} <span class="muted" style="font-size:15px">из ${t.max}</span>` : "Скоро старт"}</div>` +
+        t.s.map(s => `<div style="margin-top:12px"><div class="row"><span class="grow"><b>${s[0]} ${esc(s[1])}</b>${s[5] ? " 🧭" : ""}${s[4] ? ` <span class="late">сейчас</span>` : ""}</span><span class="tag">${esc(s[6])}</span></div>
+          <div class="row" style="margin-top:6px"><div class="grow">${bar(s[2], s[2] >= 1 ? "ok" : "")}</div><span class="tag num">${pct(s[2])}%</span></div></div>`).join("") +
+        `<button class="btn ghost small" onclick="__info(this,'tri')">Правила и рейтинг</button></div>`;
     } else if (t.open) {
-      h += `<h2>🏅 Триатлон Шерпы</h2><div class="card"><div class="muted">Второй сезон с ${esc(t.start)}: 🏔 горы → 🌊 вода → 🧗 скалы, по 10 дней. На этапе своей стихии шаг стоит больше.</div>
+      h += `<h2>Триатлон Шерпы</h2><div class="banner tri"><div class="k">🏅 с ${esc(t.start)}</div><div class="t">🏔 → 🌊 → 🧗</div>
+        <div class="muted">3 этапа по 10 дней · своя стихия = больше очков</div>
         <div class="btns"><button class="btn ghost" onclick="__info(this,'tri')">Подробнее</button><button class="btn" onclick="__join(this,'tri')">🏅 Записаться</button></div></div>`;
     } else if (t.run) {
-      h += `<h2>🏅 Триатлон Шерпы</h2><div class="card"><div class="muted">Триатлон уже идёт, запись закрыта. Смотри рейтинг и следи за участниками — следующий сезон анонсируем в боте.</div>
-        <button class="btn ghost" onclick="__info(this,'tri')">🏅 Рейтинг</button></div>`;
+      h += `<h2>Триатлон Шерпы</h2><div class="banner tri"><div class="k">🏅 идёт сейчас</div><div class="t">Запись закрыта</div>
+        <button class="btn ghost" onclick="__info(this,'tri')">🏆 Рейтинг</button></div>`;
     }
     return h;
   }
@@ -618,19 +714,19 @@
   // ---------- вкладка «Связка» ----------
   function viewRope() {
     const w = D.w, [came, active] = D.ref, left = Math.max(0, 3 - active);
-    let h = `<h1>Связка</h1><p class="muted" style="margin:6px 0 0">Вместе дойти проще. Если вся связка сделала шаг за день — каждому бонус.</p>`;
+    let h = `<h1>Связка</h1>`;
     if (D.exp) h += `<div class="card" style="margin-top:14px">${esc(D.exp)}</div>`;
-    h += `<h2>🔗 Моя связка ${w.rope ? `<span class="more" style="color:var(--hint)">${w.rope.length}/${D.rope_max}</span>` : ""}</h2>`;
+    h += `<h2>Моя связка ${w.rope ? `<span class="more" style="color:var(--hint)">${w.rope.length}/${D.rope_max}</span>` : ""}</h2>`;
     if (w.in && w.rope) {
-      h += `<div class="card list">` + w.rope.map(m => `<div class="it"><div class="ic">${m[3] ? "🧗" : "🧑"}</div><div class="grow ${m[3] ? "me" : ""}">${esc(m[0])}${m[3] ? " (ты)" : ""}</div>
+      h += `<div class="card list">` + w.rope.map(m => `<div class="it"><div class="ic">${m[3] ? "🧗" : "🧑"}</div><div class="grow ${m[3] ? "me" : ""}" style="font-weight:600">${esc(m[0])}${m[3] ? " (ты)" : ""}</div>
         <span class="num muted">${nf(m[1])} м</span>${w.st === "run" ? `<span>${m[2] ? "✅" : "⬜"}</span>` : ""}</div>`).join("") + `</div>`;
     } else {
-      h += `<div class="card muted">Ты пока идёшь один. ${w.in ? "Позови друзей — до " + D.rope_max + " человек." : "Запишись на «Зимнее восхождение» и собери связку."}</div>`;
+      h += `<div class="card"><div style="font-weight:700">🧗 Ты пока идёшь один</div><div class="muted">${w.in ? `Позови до ${D.rope_max} друзей` : "Запишись на восхождение и собери связку"}</div></div>`;
     }
     h += w.in ? `<button class="btn" onclick="__shareRope()">🔗 Позвать в связку</button>` : (w.open ? `<button class="btn" onclick="__join(this,'challenge')">❄️ Записаться на восхождение</button>` : "");
-    h += `<h2>👥 Друзья</h2><div class="stats"><div class="stat"><b class="num">${came}</b><span>пришли</span></div><div class="stat"><b class="num">${active}</b><span>активны</span></div><div class="stat"><b class="num">+${Math.min(active, 5) * 300}</b><span>метров тебе</span></div></div>
-      <div class="card" style="margin-top:10px"><div style="font-weight:600">${left ? `Ещё ${left} ${plural(left, "друг", "друга", "друзей")} — и месяц 💎 Premium в подарок` : "💎 Месяц Premium за друзей получен!"}</div>
-      <div class="muted">Друг подключил канал или записался на восхождение — вам обоим +300 м.</div>${bar(Math.min(active, 3) / 3)}
+    h += `<h2>Друзья</h2><div class="stats"><div class="stat"><i>👋</i><b class="num">${came}</b><span>пришли</span></div><div class="stat"><i>⚡️</i><b class="num">${active}</b><span>активны</span></div><div class="stat"><i>🏔</i><b class="num">+${Math.min(active, 5) * 300}</b><span>метров тебе</span></div></div>
+      <div class="card" style="margin-top:10px"><div class="row"><div class="grow" style="font-weight:700">${left ? `Ещё ${left} — и 💎 месяц Premium` : "💎 Premium за друзей получен!"}</div><span class="tag num">${Math.min(active, 3)}/3</span></div>
+      <div style="margin-top:10px">${bar(Math.min(active, 3) / 3)}</div><div class="muted" style="margin-top:8px">Друг пришёл и начал — вам обоим +300 м</div>
       <button class="btn" onclick="__shareRef()">📤 Пригласить друзей</button></div>`;
     return h;
   }
@@ -639,44 +735,87 @@
   function viewMe() {
     const rk = D.rank, span = Math.max(1, rk.to - rk.from), p = rk.to > rk.from ? (rk.xp - rk.from) / span : 1;
     const tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
-    const photo = /^https:\/\//.test(tu.photo_url || "") ? `<img src="${esc(tu.photo_url)}" alt="" style="position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);border-radius:50%;object-fit:cover;z-index:1">` : "";
+    const photo = /^https:\/\//.test(tu.photo_url || "") ? `<img src="${esc(tu.photo_url)}" alt="" style="position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);border-radius:50%;object-fit:cover;z-index:1">` : "";
     let h = `<div class="prof"><div class="avatar" data-l="${esc((D.name || "?")[0].toUpperCase())}" style="--p:${(p * 100).toFixed(0)}%">${photo}<span class="lvl">${rk.lvl}</span></div>
-      <div class="grow"><div style="font-size:22px;font-weight:800">${esc(D.name)}</div><div style="color:var(--fire2);font-weight:600">${esc(rk.name)}</div>
-      <div class="muted num">${rk.next ? `${rk.xp} / ${rk.to} опыта до «${esc(rk.next)}»` : `${rk.xp} опыта · высшее звание`}</div></div></div>
-      <div style="margin-top:12px">${bar(p)}</div>
-      <div class="chips" style="margin-top:12px">`;
-    if (D.pr.pass) h += `<div class="chip on">🎟 Первопроходец 2027 №${D.pr.pass}</div>`;
-    else if (D.pr.on) h += `<div class="chip on">💎 Premium${D.pr.until ? " · " + (D.pr.until === "навсегда" ? "навсегда" : "до " + esc(D.pr.until)) : ""}</div>`;
-    if (D.el) h += `<div class="chip">Стихия: ${esc(D.el[0])} ${esc(D.el[1])}</div>`;
-    h += `</div><h2>Статистика</h2><div class="stats two">
-      <div class="stat"><b class="num">🔥 ${D.fire}</b><span>текущая серия</span></div><div class="stat"><b class="num">🏆 ${D.best}</b><span>лучшая серия</span></div>
-      <div class="stat"><b class="num">${D.steps}</b><span>${plural(D.steps, "день", "дня", "дней")} с шагом</span></div><div class="stat"><b class="num">${D.tasks}</b><span>${plural(D.tasks, "задача выполнена", "задачи выполнено", "задач выполнено")}</span></div>
-      <div class="stat"><b class="num">${D.gdone}</b><span>${plural(D.gdone, "цель достигнута", "цели достигнуто", "целей достигнуто")}</span></div><div class="stat"><b class="num">${D.g.length}</b><span>${plural(D.g.length, "цель", "цели", "целей")} в работе</span></div></div>`;
-    if (D.ch.length) {
-      h += `<h2>📢 Каналы</h2><div class="card list">` + D.ch.map(c => `<div class="it"><div class="ic">📢</div><div class="grow">${esc(c.n)}<div class="tag">${c.p} ${plural(c.p, "пост", "поста", "постов")} за 7 дней</div></div><span class="num">🔥 ${c.s}</span></div>`).join("") + `</div>`;
-    }
-    if (D.g.length) {
-      h += `<h2>🎯 Цели</h2><div class="card list">` + D.g.map(g => `<div class="it"><div class="ic num">${g[0]}</div><div class="grow">${esc(g[1])}<div class="tag">${g[2] ? "🗺 маршрут построен" : "без маршрута"}</div></div>${!g[2] && live() ? `<button class="btn small" style="width:auto;margin:0;padding:8px 11px" onclick="__wizard(${g[3]})">🗺</button>` : ""}${live() ? `<button class="x-goal" aria-label="Убрать цель" onclick="__archive(${g[3]})">✕</button>` : ""}</div>`).join("") + `</div>`;
-    }
-    const bs = [];
-    bs.push(`<button class="btn${D.pr.on ? " ghost" : ""}" onclick="__premium()">💎 ${D.pr.on ? "Мой Premium" : "Premium"}</button>`);
-    bs.push(`<button class="btn ghost" onclick="__quiz()">🧭 ${D.el ? "Пройти тест ещё раз" : "Моя стихия"}</button>`);
+      <div style="font-size:24px;font-weight:800;letter-spacing:-.5px;margin-top:6px">${esc(D.name)}</div><div style="color:var(--fire2);font-weight:700">${esc(rk.name)}</div>
+      <div class="xp">${bar(p)}<div class="muted num" style="margin-top:6px">${rk.next ? `${rk.xp} / ${rk.to} опыта → «${esc(rk.next)}»` : `${rk.xp} опыта · высшее звание`}</div></div>
+      <div class="sub" style="margin-top:4px">`;
+    if (D.pr.pass) h += `<span class="chipx" style="color:var(--gold)">🎟 Первопроходец №${D.pr.pass}</span>`;
+    else if (D.pr.on) h += `<span class="chipx" style="color:var(--gold)">💎 Premium${D.pr.until ? " · " + (D.pr.until === "навсегда" ? "навсегда" : "до " + esc(D.pr.until)) : ""}</span>`;
+    if (D.el) h += `<span class="chipx">${esc(D.el[0])} ${esc(D.el[1])}</span>`;
+    h += `</div></div><h2>Статистика</h2><div class="stats two">
+      <div class="stat"><i>🔥</i><b class="num">${D.fire}</b><span>серия</span></div><div class="stat"><i>🏆</i><b class="num">${D.best}</b><span>рекорд</span></div>
+      <div class="stat"><i>👣</i><b class="num">${D.steps}</b><span>${plural(D.steps, "день", "дня", "дней")} с шагом</span></div><div class="stat"><i>📌</i><b class="num">${D.tasks}</b><span>${plural(D.tasks, "задача", "задачи", "задач")}</span></div>
+      <div class="stat"><i>🚩</i><b class="num">${D.gdone}</b><span>${plural(D.gdone, "вершина", "вершины", "вершин")}</span></div><div class="stat"><i>🎯</i><b class="num">${D.g.length}</b><span>в работе</span></div></div>`;
+    const bs = [`<button class="btn${D.pr.on ? " ghost" : ""}" onclick="__premium()">💎 ${D.pr.on ? "Мой Premium" : "Premium"}</button>`,
+      `<button class="btn ghost" onclick="__quiz()">🧭 ${D.el ? "Тест ещё раз" : "Моя стихия"}</button>`];
     h += `<div class="btns">${bs.join("")}</div>`;
+    if (D.g.length) {
+      h += `<h2>Цели</h2><div class="card list">` + D.g.map(g => `<div class="it"><div class="ic">${g[2] ? "🗺" : "🎯"}</div><div class="grow"><div style="font-weight:600">${esc(g[1])}</div><div class="tag">${g[2] ? "маршрут идёт" : "без маршрута"}</div></div>${!g[2] && live() ? `<button class="btn small" style="width:auto;margin:0;padding:8px 11px" onclick="__wizard(${g[3]})">🗺</button>` : ""}${live() ? `<button class="x-goal" aria-label="Убрать цель" onclick="__archive(${g[3]})">✕</button>` : ""}</div>`).join("") + `</div>`;
+    }
+    if (D.ch.length) {
+      h += `<h2>Каналы</h2><div class="card list">` + D.ch.map(c => `<div class="it"><div class="ic">📢</div><div class="grow"><div style="font-weight:600">${esc(c.n)}</div><div class="tag">${c.p} ${plural(c.p, "пост", "поста", "постов")} за неделю</div></div><span class="num" style="font-weight:700">🔥 ${c.s}</span></div>`).join("") + `</div>`;
+    }
     if (full()) {
-      h += `<h2>⚙️ Настройки</h2><div class="card"><div class="sw ${D.x.eve ? "on" : ""}" onclick="__evening(this)"><div><div style="font-weight:600">🌙 Вечернее напоминание</div><div class="muted">В 20:00, если шага ещё нет</div></div><i></i></div></div>`;
-      h += `<footer>Данные живые · <span style="color:var(--fire);cursor:pointer" onclick="__refresh(this)">↻ обновить</span></footer>`;
+      h += `<h2>Настройки</h2><div class="card"><div class="sw ${D.x.eve ? "on" : ""}" onclick="__evening(this)"><div><div style="font-weight:600">🌙 Вечернее напоминание</div><div class="muted">в 20:00, если шага нет</div></div><i></i></div></div>`;
+      h += `<footer>Данные живые · <span style="color:var(--fire2);cursor:pointer" onclick="__refresh(this)">↻ обновить</span></footer>`;
     } else h += `<footer>Данные на ${esc(D.at)} · обновить: /app в боте</footer>`;
     return h;
+  }
+
+  // ---------- «вау»: конфетти, награда, счётчики ----------
+  const fx = document.getElementById("fx"), ctx = fx.getContext("2d");
+  let parts = [], fxOn = false;
+  function confetti(n = 90, colors = ["#ff7a2f", "#ffb347", "#ffd27a", "#3ee0a1", "#7cc8ff", "#ffffff"]) {
+    fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio;
+    for (let i = 0; i < n; i++) parts.push({ x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .38,
+      vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 4, r: Math.random() * 6 + 3, c: colors[i % colors.length],
+      a: Math.random() * 6.28, va: (Math.random() - .5) * .3, life: 1 });
+    if (!fxOn) { fxOn = true; requestAnimationFrame(tick); }
+  }
+  function tick() {
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts.forEach(p => { p.vy += .38; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.a += p.va; p.life -= .008;
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c;
+      ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore(); });
+    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+    if (parts.length) requestAnimationFrame(tick); else { fxOn = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+  window.__showReward = (again) => {
+    const b = D.bp || {}; if (!b.open) return;
+    const t = (b.text || "").replace(/^🎒 Рюкзак дня: /, "");
+    const el = document.createElement("div"); el.className = "reward";
+    el.innerHTML = `<div class="box"><div class="big">${rewardIcon(b.kind)}</div><div class="k">${again ? "Сегодня в рюкзаке" : "🎒 Рюкзак открыт!"}</div>
+      <div class="v">${esc(b.kind === "wisdom" ? "Совет проводника" : rewardShort(b))}</div>
+      ${b.kind === "wisdom" ? `<p class="muted" style="font-size:15px;color:#d7dde6;margin:8px 0 0">${esc((t.match(/«(.+)»/) || [, t])[1])}</p>` : ""}
+      <button class="btn">Забрать</button></div>`;
+    el.onclick = e => { if (e.target === el || e.target.tagName === "BUTTON") el.remove(); };
+    document.body.appendChild(el);
+    if (!again) { haptic("heavy"); confetti(120, ["#ffd27a", "#ffb347", "#ff7a2f", "#ffffff"]); }
+  };
+  function countUp() {
+    document.querySelectorAll("[data-count]").forEach(el => {
+      const to = +el.dataset.count, from = +(el.dataset.from || 0); if (from === to) return;
+      const t0 = performance.now();
+      const step = now => { const k = Math.min(1, (now - t0) / 700); el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
   }
 
   // ---------- каркас ----------
   const TABS = [["today", "Сегодня", I.today], ["route", "Маршрут", I.route], ["climb", "Восхождение", I.climb], ["rope", "Связка", I.rope], ["me", "Профиль", I.me]];
   function render() {
-    const head = `<div class="top"><div class="logo">${I.logo} Шерпа</div><div class="pill">🏔 ${esc(D.rank.name)} · ур. ${D.rank.lvl}</div></div>`;
+    const head = `<div class="top"><div class="logo">${I.logo} Шерпа</div><div class="pill" onclick="__tab('me')"><span class="lv">${D.rank.lvl}</span>${esc(D.rank.name)}</div></div>`;
     let v;
     try { v = { today: viewToday, route: viewRoute, climb: viewClimb, rope: viewRope, me: viewMe }[tab](); }
     catch (e) { console.error(e); v = `<div class="card muted" style="margin-top:16px">Не получилось показать этот раздел. Нажми <b>/app</b> в боте ещё раз.</div>`; }
     app.innerHTML = head + v;
+    app.classList.toggle("anim", animNext); animNext = false;
+    clearTimeout(render.t); render.t = setTimeout(() => app.classList.remove("anim"), 700);  // подстраховка: контент всегда виден
+    app.querySelectorAll("[data-count]").forEach(el => { el.dataset.from = lastFire == null ? el.dataset.count : lastFire; el.textContent = el.dataset.from; });
+    countUp(); lastFire = D.fire;
     nav.hidden = false;
     nav.innerHTML = TABS.map(([k, name, ic]) => `<button class="${k === tab ? "on" : ""}" onclick="__tab('${k}')">${ic}<span>${name}</span></button>`).join("");
   }
