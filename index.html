@@ -353,7 +353,7 @@
     if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
   }
   // ---------- сервер пульта: всё делаем прямо здесь ----------
-  let API = null, busy = false;
+  let API = null, busy = false, lastNetErr = "";
   const hashApi = (location.hash.match(/(?:^#|&)api=([^&]+)/) || [])[1];
   if (hashApi) API = decodeURIComponent(hashApi);
   const live = () => !!(API && tg && tg.initData);
@@ -371,6 +371,7 @@
       if (j.state && !opts.noRender) render();
       return j;
     } catch (e) {
+      lastNetErr = (API || "").replace(/^https?:\/\//, "").split(".")[0] + ": " + (e && e.message || e);
       if (!opts.quiet) toast("Нет связи с Шерпой. Открой пульт заново: кнопка «Пульт» в чате с ботом или /app.", true);
       return null;
     } finally { busy = false; }
@@ -469,7 +470,7 @@
   window.__wset = (k, v) => { haptic(); wiz[k] = v; const y = document.querySelector(".sheet").scrollTop; drawWizard(); document.querySelector(".sheet").scrollTop = y; };
   window.__build = async el => {
     const j = await act(el, "route_build", { goal: wiz.goal, cat: wiz.cat, months: +wiz.months, minutes: +wiz.minutes, level: wiz.level });
-    if (j && j.error === "premium") { closeSheet(); toast(j.msg); __premium(); return; }
+    if (j && j.error === "premium") { closeSheet(); __premium(); return; }
     if (j && j.ok) {
       closeSheet(); tab = "route"; animNext = true; routeIdx = Math.max(0, D.r.findIndex(r => r.id === j.route)); render();
       const gid = wiz.goal;
@@ -1034,7 +1035,7 @@
     const bot = (D && D.bot) || "sherpa_growth_bot";
     const box = `<div class="card step" style="margin-top:18px;text-align:center"><div style="font-size:44px">🔄</div>
       <div class="txt">Пульт обновился</div><div class="muted">Эта кнопка из старого сообщения. Открой свежий пульт — всё будет на месте.</div>
-      <button class="btn" onclick="__fresh()">📱 Открыть свежий пульт</button></div>`;
+      <button class="btn" onclick="__fresh()">📱 Открыть свежий пульт</button><div class="tag" style="margin-top:8px;opacity:.6">${esc(lastNetErr)}</div></div>`;
     if (D) { app.insertAdjacentHTML("afterbegin", box.replace('margin-top:18px', 'margin:8px 0 14px')); window.scrollTo(0, 0); }
     else app.innerHTML = box;
     window.__fresh = () => { haptic("medium"); const u = `https://t.me/${bot}?start=app`;
