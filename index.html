@@ -692,29 +692,41 @@
   const MN = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
   const MG = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  let calSt = null;
-  window.__cal = async (month, day) => {
+  let calSt = null, calCache = {};
+  async function calLoad(month, quiet) {
+    const j = await call("cal", { month }, { noRender: true, quiet });
+    if (j && j.ok) calCache[month] = j;
+    return calCache[month];
+  }
+  const shiftM = (month, k) => { const [y, m] = month.split("-").map(Number); return iso(new Date(y, m - 1 + k, 1)).slice(0, 7); };
+  // month/day: что показать; fresh: перезагрузить месяц (после изменения дел)
+  window.__cal = async (month, day, fresh) => {
     if (!live()) return;
-    haptic();
     const t = iso(new Date());
-    month = month || (calSt && calSt.month) || t.slice(0, 7); day = day || (calSt && calSt.day && calSt.day.startsWith(month) ? calSt.day : null) || (t.startsWith(month) ? t : month + "-01");
-    const j = await call("cal", { month, day }, { noRender: true });
-    if (!j || !j.ok) return;
-    const sc = document.querySelector(".sheet") ? document.querySelector(".sheet").scrollTop : 0;
-    drawCal(j, t);
+    month = month || (calSt && calSt.month) || t.slice(0, 7);
+    day = day || (calSt && calSt.day && calSt.day.startsWith(month) ? calSt.day : null) || (t.startsWith(month) ? t : month + "-01");
+    haptic("light");
+    if (fresh || !calSt) delete calCache[month];  // при открытии — свежие данные
+    let j = calCache[month];
+    if (!j) {
+      if (calSt) { calSt = { month, day }; const b = document.querySelector(".calhd b"); if (b) b.style.opacity = .4; }
+      j = await calLoad(month, false);
+      if (!j || (calSt && calSt.month !== month)) return;  // ушли на другой месяц, пока грузилось
+    }
+    drawCal(j, t, day);
     calSt = { month, day };
-    if (sc) document.querySelector(".sheet").scrollTop = sc;
+    for (const k of [-1, 1]) { const mm = shiftM(month, k); if (!calCache[mm]) calLoad(mm, true); }  // соседние месяцы заранее
   };
-  function drawCal(j, t) {
+  function drawCal(j, t, day) {
     const [y, m] = j.month.split("-").map(Number), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate();
     const pad = (first.getDay() + 6) % 7, steps = new Set(j.steps);
-    const prev = iso(new Date(y, m - 2, 1)).slice(0, 7), next = iso(new Date(y, m, 1)).slice(0, 7);
+    const prev = shiftM(j.month, -1), next = shiftM(j.month, 1);
     let g = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map(w => `<div class="wd">${w}</div>`).join("") + "<div></div>".repeat(pad);
     for (let d = 1; d <= n; d++) {
       const ds = `${j.month}-${String(d).padStart(2, "0")}`;
-      g += `<div class="c ${steps.has(ds) ? "fire" : ""} ${ds < t ? "past" : ""} ${ds === t ? "today" : ""} ${ds === j.day ? "sel" : ""}" onclick="__cal('${j.month}','${ds}')">${d}${j.todos[ds] ? "<i></i>" : ""}${j.camps[ds] ? "<em>⛺</em>" : ""}</div>`;
+      g += `<div class="c ${steps.has(ds) ? "fire" : ""} ${ds < t ? "past" : ""} ${ds === t ? "today" : ""} ${ds === day ? "sel" : ""}" onclick="__cal('${j.month}','${ds}')">${d}${j.todos[ds] ? "<i></i>" : ""}${j.camps[ds] ? "<em>⛺</em>" : ""}</div>`;
     }
-    const dd = j.day, [dy, dm, dday] = dd.split("-").map(Number), list = j.list || [], isToday = dd === t, future = dd > t;
+    const dd = day, [dy, dm, dday] = dd.split("-").map(Number), list = (j.lists || {})[dd] || [], isToday = dd === t, future = dd > t;
     let h = `<div class="calhd"><button onclick="__cal('${prev}')" aria-label="Прошлый месяц">‹</button><b>${MN[m - 1]} ${y}</b><button onclick="__cal('${next}')" aria-label="Следующий месяц">›</button></div>
       <div class="cal">${g}</div><div class="legend"><span>🔥 шаг сделан</span><span><span style="color:var(--ice)">●</span> дела</span><span>⛺ срок лагеря</span></div>
       <h2>${dday} ${MG[dm - 1]}${isToday ? " · сегодня" : ""} ${dd >= t ? `<span class="addg" onclick="__todoAdd('${dd}')">+ Дело</span>` : ""}</h2>`;
@@ -724,10 +736,15 @@
       ${isToday ? `<button class="chk ${x[4] ? "on" : ""}" onclick="__todo(this, ${x[0]}, true)">${I.check}</button>` : `<span class="chk ${x[4] ? "on" : ""}" style="opacity:${future ? .4 : 1}">${x[4] ? I.check : ""}</span>`}
       <div class="grow"><div class="tx">${esc(x[1])}</div>${x[2] || x[3] ? `<div class="meta">${x[2] ? `<span>⏰ ${x[2]}</span>` : ""}${x[3] ? `<span>🔁 каждый день</span>` : ""}</div>` : ""}</div>
       ${dd >= t ? `<button class="del" onclick="__todoDel(${x[0]}, true)" aria-label="Удалить">✕</button>` : ""}</div>`).join("") + `</div>`;
-    sheet(h);
+    const sh = document.querySelector("#shade .sheet");
+    if (calSt && sh) {  // окно уже открыто: меняем только содержимое — без мигания
+      const sc = sh.scrollTop;
+      sh.innerHTML = `<div class="grab"></div><button class="x" onclick="__close()">✕</button>${h}`;
+      sh.scrollTop = sc;
+    } else sheet(h);
   }
-  window.__todo = async (el, id, inCal) => { if (!live()) return; haptic(); const j = await act(el, "todo_toggle", { id }); if (inCal && j && j.ok) __cal(); };
-  window.__todoDel = (id, inCal) => confirmAsk("Удалить это дело?", async () => { const j = await act(null, "todo_del", { id }); if (inCal && j && j.ok) __cal(); });
+  window.__todo = async (el, id, inCal) => { if (!live()) return; haptic(); const j = await act(el, "todo_toggle", { id }); calCache = {}; if (inCal && j && j.ok) __cal(null, null, true); };
+  window.__todoDel = (id, inCal) => confirmAsk("Удалить это дело?", async () => { const j = await act(null, "todo_del", { id }); calCache = {}; if (inCal && j && j.ok) __cal(null, null, true); });
   window.__todoAdd = day => {
     if (!live()) return; haptic();
     let rep = false;
@@ -740,7 +757,7 @@
     document.getElementById("trep").onclick = e => { haptic(); rep = !rep; e.currentTarget.classList.toggle("on", rep); };
     document.getElementById("tsave").onclick = async e => {
       const j = await act(e.currentTarget, "todo_add", { text: ta.value.trim(), time: document.getElementById("ttime").value, repeat: rep, day: day || t });
-      if (j && j.ok) { if (back) { calSt = back; __cal(); } else closeSheet(); }
+      if (j && j.ok) { calCache = {}; if (back) { calSt = null; __cal(back.month, back.day, true); } else closeSheet(); }
     };
   };
   window.__tips = () => { haptic(); sheet(`<h3>🧭 Проводник говорит</h3><div class="tips-all">${D.tips.map(t => `<p>${esc(t)}</p>`).join("")}</div>`); };
