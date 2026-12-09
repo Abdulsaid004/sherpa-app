@@ -80,6 +80,11 @@
   .chk.on { background: var(--ok); border-color: var(--ok); color: #062014; }
   .chk.skip { background: #2b3542; border-color: #2b3542; }
   .tag { font-size: 12px; color: var(--hint); }
+  .bp { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .bp .bpi { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 26px;
+    background: linear-gradient(150deg, #3a2a14, #24190f); }
+  .bp .bpi.locked { filter: grayscale(.8); opacity: .7; }
+  .bp.open { border-color: #4a3a1f; background: linear-gradient(135deg, #241b10, #141b24); }
 
   /* --- кнопки --- */
   button.btn { appearance: none; border: 0; width: 100%; border-radius: 14px; padding: 14px; font: inherit; font-weight: 700; font-size: 15px;
@@ -237,6 +242,7 @@
     if (D.tips && D.tips.length) {
       h += `<div class="card tip"><div class="av">🧭</div><div class="grow"><div class="tag">Проводник говорит</div>${D.tips.map(t => `<p>${esc(t)}</p>`).join("")}</div></div>`;
     }
+    h += backpackCard();
     const r = D.r[0];
     if (r) {
       h += `<h2>Шаг дня</h2>
@@ -258,6 +264,18 @@
         <button class="btn" onclick="__go('start')">➕ Подключить канал</button></div>`;
     }
     return h;
+  }
+
+  function backpackCard() {
+    const b = D.bp || {};
+    if (!D.r.length && !b.open) return "";
+    const icon = b.kind === "meters" ? "🏔 " : "";
+    if (b.open) {
+      return `<div class="card bp open"><div class="bpi">🎒</div><div class="grow"><div class="tag">Рюкзак дня открыт · всего ${b.n}</div>
+        <div style="font-weight:600;margin-top:2px">${icon}${esc(b.text.replace(/^🎒 Рюкзак дня: /, ""))}</div></div></div>`;
+    }
+    return `<div class="card bp"><div class="bpi locked">🎒</div><div class="grow"><div style="font-weight:600">Рюкзак дня</div>
+      <div class="muted">Сделай шаг — внутри метры, опыт, кислород или совет проводника.</div></div><span class="tag">🔒</span></div>`;
   }
 
   function taskRow(t) {
