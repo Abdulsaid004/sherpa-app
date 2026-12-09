@@ -237,6 +237,17 @@
   .sw.on i { background: var(--ok); } .sw.on i::after { left: 22px; }
   /* --- награда --- */
   #fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  .inp { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; color: var(--text); background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 14px 15px; outline: none; resize: none; }
+  .inp:focus { border-color: var(--fire); box-shadow: 0 0 0 3px rgba(255,122,47,.18); }
+  .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .ideas span { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); font-size: 14px; cursor: pointer; }
+  .addg { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--fire2); text-transform: none; letter-spacing: 0; cursor: pointer; }
+  .x-goal.ed { color: var(--hint); }
+  .hello .dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0 4px; }
+  .hello .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.2); }
+  .hello .dots i.on { background: var(--fire2); width: 20px; border-radius: 4px; }
+  .hello p { color: #d7dde6; font-size: 15px; line-height: 1.45; margin: 8px 0 0; }
   .reward { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(0,0,0,.65); backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px); animation: fade .25s; padding: 24px; }
   .reward .box { width: 100%; max-width: 340px; text-align: center; border-radius: 28px; padding: 26px 20px 20px; border: 1px solid rgba(255,210,122,.35);
@@ -409,7 +420,7 @@
     if (!live()) { openBot("go_route"); return; }
     if (!await needFull()) return;
     const g = D.g.find(x => x[3] === goalId) || D.g.find(x => !x[2]);
-    if (!g) { toast("Сначала запиши цель в канале: #цель …"); return; }
+    if (!g) { __newGoal(); return; }
     wiz = { goal: g[3], text: g[1], cat: g[4] || "other", months: 3, minutes: 30, level: "b" };
     drawWizard();
   };
@@ -426,8 +437,60 @@
   window.__build = async el => {
     const j = await act(el, "route_build", { goal: wiz.goal, cat: wiz.cat, months: +wiz.months, minutes: +wiz.minutes, level: wiz.level });
     if (j && j.error === "premium") { closeSheet(); toast(j.msg); __premium(); return; }
-    if (j && j.ok) { closeSheet(); tab = "route"; routeIdx = Math.max(0, D.r.findIndex(r => r.id === j.route)); render(); }
+    if (j && j.ok) {
+      closeSheet(); tab = "route"; animNext = true; routeIdx = Math.max(0, D.r.findIndex(r => r.id === j.route)); render();
+      const gid = wiz.goal;
+      if (D.ch.length) setTimeout(() => confirmAsk("📢 Объявить цель в своём канале?", () => act(null, "goal_announce", { goal: gid })), 900);
+    }
   };
+
+  // цели прямо в пульте
+  const IDEAS = ["Выучить английский", "Пробежать 10 км", "Накопить 100 000 сом", "Читать 12 книг в год", "Похудеть на 5 кг", "Запустить свой проект"];
+  function goalSheet(title, val, btn, onSave) {
+    sheet(`<h3>${title}</h3><textarea class="inp" id="gtext" rows="2" maxlength="120" placeholder="Например: выучить английский до уровня B2">${esc(val)}</textarea>
+      ${val ? "" : `<div class="ideas">${IDEAS.map(i => `<span onclick="document.getElementById('gtext').value=this.textContent;haptic()">${i}</span>`).join("")}</div>`}
+      <button class="btn" id="gsave">${btn}</button>`);
+    const ta = document.getElementById("gtext"); setTimeout(() => ta.focus(), 250);
+    document.getElementById("gsave").onclick = e => onSave(e.currentTarget, ta.value.trim());
+  }
+  window.haptic = (k) => haptic(k);
+  window.__newGoal = async () => {
+    if (!live()) { openBot("go_route"); return; }
+    haptic();
+    goalSheet("🎯 Новая цель", "", "Дальше — маршрут ›", async (el, text) => {
+      const j = await act(el, "goal_add", { text });
+      if (j && j.ok) { await needFull(); __wizard(j.goal); }
+    });
+  };
+  window.__editGoal = id => {
+    const g = D.g.find(x => x[3] === id); if (!g) return; haptic();
+    goalSheet("✏️ Изменить цель", g[1], "Сохранить", async (el, text) => { const j = await act(el, "goal_edit", { goal: id, text }); if (j && j.ok) closeSheet(); });
+  };
+
+  // первое знакомство
+  const HELLO = [
+    ["🏔", "Привет! Я Шерпа", "Помогаю дойти до цели: каждый день — один маленький шаг."],
+    ["🎯", "Поставь цель", "Напиши, чего хочешь добиться. Я построю маршрут: 4 лагеря, задачи и шаг дня."],
+    ["🔥", "Держи огонь", "Сделал шаг — серия растёт, открывается 🎒 рюкзак с наградой."],
+    ["📢", "Канал — по желанию", "Подключи свой канал-дневник, и я буду отмечать твой путь там."],
+  ];
+  function hello(i = 0) {
+    document.querySelectorAll(".reward.hello").forEach(x => x.remove());
+    const [ic, t, p] = HELLO[i], last = i === HELLO.length - 1;
+    const el = document.createElement("div"); el.className = "reward hello";
+    el.innerHTML = `<div class="box"><div class="big">${ic}</div><div class="v">${t}</div><p>${p}</p>
+      <div class="dots">${HELLO.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>
+      <button class="btn">${last ? (D.g.length ? "Поехали 🔥" : "🎯 Поставить цель") : "Дальше"}</button>
+      ${last ? "" : `<div class="muted" style="margin-top:10px;cursor:pointer" data-skip>Пропустить</div>`}</div>`;
+    el.querySelector("button").onclick = () => { haptic(); if (!last) return hello(i + 1); done(); if (!D.g.length) __newGoal(); };
+    const sk = el.querySelector("[data-skip]"); if (sk) sk.onclick = done;
+    function done() { el.remove(); try { localStorage.setItem("sherpa_hello", "1"); } catch (e) {} }
+    document.body.appendChild(el);
+  }
+  function maybeHello() {
+    let seen = false; try { seen = !!localStorage.getItem("sherpa_hello"); } catch (e) {}
+    if (!seen && live() && D && !D.r.length && D.steps === 0) hello();
+  }
 
   // квиз «Какая ты стихия?»
   let qa = "";
@@ -574,8 +637,10 @@
       h += `<h2>Шаг дня</h2><div class="card step"><div class="lbl">🎯 ${esc(D.g[0][1])}</div><div class="txt">Построй маршрут — и каждое утро будет шаг</div>
         <button class="btn" onclick="__wizard(${D.g[0][3] || 0})">🗺 Построить маршрут</button></div>`;
     } else {
-      h += `<h2>С чего начать</h2><div class="card step"><div class="lbl">📢 Канал-дневник</div><div class="txt">Подключи свой канал и напиши <b>#цель</b></div>
-        <button class="btn" onclick="__connect()">➕ Подключить канал</button></div>`;
+      h += `<h2>С чего начать</h2><div class="card step"><div class="lbl">🎯 Первая цель</div><div class="txt">Чего хочешь добиться?</div>
+        <div class="muted">Построю маршрут и буду давать шаг каждый день</div>
+        <button class="btn" onclick="__newGoal()">🎯 Поставить цель</button>
+        ${D.ch.length ? "" : `<button class="btn ghost" onclick="__connect()">📢 Подключить канал (по желанию)</button>`}</div>`;
     }
     return h;
   }
@@ -634,13 +699,13 @@
 
   function viewRoute() {
     const free = D.g.filter(g => !g[2]);
-    const newRoutes = () => free.length ? `<h2>Цели без маршрута</h2><div class="card list">` + free.map(g => `<div class="it"><div class="ic">🎯</div><div class="grow" style="font-weight:600">${esc(g[1])}</div><button class="btn small" style="width:auto;margin:0;padding:9px 13px" onclick="__wizard(${g[3]})">🗺 Маршрут</button></div>`).join("") + `</div>` : "";
+    const newRoutes = () => `<h2>Цели без маршрута ${live() ? `<span class="addg" onclick="__newGoal()">+ Цель</span>` : ""}</h2>` + (!free.length ? `<div class="card muted">Новая цель — новый маршрут</div>` : `<div class="card list">` + free.map(g => `<div class="it"><div class="ic">🎯</div><div class="grow" style="font-weight:600">${esc(g[1])}</div><button class="btn small" style="width:auto;margin:0;padding:9px 13px" onclick="__wizard(${g[3]})">🗺 Маршрут</button></div>`).join("") + `</div>`);
     if (!D.r.length) {
       if (free.length) return `<h1>Маршрут</h1>` + newRoutes();
       return `<h1>Маршрут</h1><div class="card step" style="margin-top:16px"><div class="lbl">🗺 Маршрута пока нет</div>
-        <div class="txt">${D.ch.length ? "Напиши в канале <b>#цель …</b>" : "Подключи канал и напиши <b>#цель …</b>"}</div>
+        <div class="txt">Поставь цель — построю путь к ней</div>
         <div class="muted">4 лагеря · задачи · шаг каждый день</div>
-        ${D.ch.length ? `<button class="btn ghost" onclick="__refresh(this)">↻ Обновить</button>` : `<button class="btn" onclick="__connect()">➕ Подключить канал</button>`}</div>`;
+        <button class="btn" onclick="__newGoal()">🎯 Поставить цель</button></div>`;
     }
     const r = D.r[Math.min(routeIdx, D.r.length - 1)];
     let h = `<h1>Маршрут</h1><div style="height:14px"></div>`;
@@ -654,7 +719,7 @@
       h += `<h2>Управление</h2><div class="tools">
         <button class="tool" onclick="__delay(this, ${r.id})"><span>🧭</span>+7 дней</button>
         <button class="tool" onclick="__skipMenu(${r.id})"><span>⏭</span>Пропуск</button>
-        <button class="tool" onclick="__publish(this, ${r.id})"><span>📢</span>В канал</button>
+        ${D.ch.length ? `<button class="tool" onclick="__publish(this, ${r.id})"><span>📢</span>В канал</button>` : `<button class="tool" onclick="__connect()"><span>📢</span>Канал</button>`}
         <button class="tool" onclick="__endRoute(${r.id})"><span>🏁</span>Завершить</button></div>`;
     }
     h += `<h2>Лагеря</h2><div class="card list camps">` +
@@ -750,8 +815,8 @@
     const bs = [`<button class="btn${D.pr.on ? " ghost" : ""}" onclick="__premium()">💎 ${D.pr.on ? "Мой Premium" : "Premium"}</button>`,
       `<button class="btn ghost" onclick="__quiz()">🧭 ${D.el ? "Тест ещё раз" : "Моя стихия"}</button>`];
     h += `<div class="btns">${bs.join("")}</div>`;
-    if (D.g.length) {
-      h += `<h2>Цели</h2><div class="card list">` + D.g.map(g => `<div class="it"><div class="ic">${g[2] ? "🗺" : "🎯"}</div><div class="grow"><div style="font-weight:600">${esc(g[1])}</div><div class="tag">${g[2] ? "маршрут идёт" : "без маршрута"}</div></div>${!g[2] && live() ? `<button class="btn small" style="width:auto;margin:0;padding:8px 11px" onclick="__wizard(${g[3]})">🗺</button>` : ""}${live() ? `<button class="x-goal" aria-label="Убрать цель" onclick="__archive(${g[3]})">✕</button>` : ""}</div>`).join("") + `</div>`;
+    if (D.g.length || live()) {
+      h += `<h2>Цели ${live() ? `<span class="addg" onclick="__newGoal()">+ Цель</span>` : ""}</h2>` + (!D.g.length ? `<div class="card muted">Целей пока нет</div>` : `<div class="card list">` + D.g.map(g => `<div class="it"><div class="ic">${g[2] ? "🗺" : "🎯"}</div><div class="grow"><div style="font-weight:600">${esc(g[1])}</div><div class="tag">${g[2] ? "маршрут идёт" : "без маршрута"}</div></div>${!g[2] && live() ? `<button class="btn small" style="width:auto;margin:0;padding:8px 11px" onclick="__wizard(${g[3]})">🗺</button>` : ""}${live() ? `<button class="x-goal ed" aria-label="Изменить цель" onclick="__editGoal(${g[3]})">✎</button><button class="x-goal" aria-label="Убрать цель" onclick="__archive(${g[3]})">✕</button>` : ""}</div>`).join("") + `</div>`);
     }
     if (D.ch.length) {
       h += `<h2>Каналы</h2><div class="card list">` + D.ch.map(c => `<div class="it"><div class="ic">📢</div><div class="grow"><div style="font-weight:600">${esc(c.n)}</div><div class="tag">${c.p} ${plural(c.p, "пост", "поста", "постов")} за неделю</div></div><span class="num" style="font-weight:700">🔥 ${c.s}</span></div>`).join("") + `</div>`;
@@ -840,7 +905,7 @@
       for (const c of cands) {
         API = c;
         const j = await call("state", {}, { quiet: true });
-        if (j) { try { localStorage.setItem("sherpa_api", c); } catch (e) {} if (j.ok) return; break; }
+        if (j) { try { localStorage.setItem("sherpa_api", c); } catch (e) {} if (j.ok) { maybeHello(); return; } break; }
         API = null;
       }
       if (cands.length && !API) return stale();
