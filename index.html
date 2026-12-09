@@ -831,14 +831,32 @@
     if (raw) {
       try { D = await decode(raw); } catch (e) { console.error(e); D = null; }
       if (D && (!D.v || D.v < 2)) D = null;
-      if (D && D.api && !API) API = D.api;
       if (D) render();
     }
-    if (live()) {
-      const j = await call("state", {}, { quiet: !!D });
-      if (j && j.ok) return;
+    // адрес сервера мог смениться после перезапуска бота: пробуем все известные
+    if (tg && tg.initData) {
+      let saved = null; try { saved = localStorage.getItem("sherpa_api"); } catch (e) {}
+      const cands = [...new Set([API, D && D.api, saved].filter(Boolean))];
+      for (const c of cands) {
+        API = c;
+        const j = await call("state", {}, { quiet: true });
+        if (j) { try { localStorage.setItem("sherpa_api", c); } catch (e) {} if (j.ok) return; break; }
+        API = null;
+      }
+      if (cands.length && !API) return stale();
     }
     if (!D) noData(raw ? "Не получилось загрузить данные. Нажми <b>/app</b> в боте ещё раз." : "Открой пульт из бота: команда <b>/app</b>");
+  }
+  // старая кнопка из чата: сервер уже по новому адресу — одна кнопка, и пульт свежий
+  function stale() {
+    const bot = (D && D.bot) || "sherpa_growth_bot";
+    const box = `<div class="card step" style="margin-top:18px;text-align:center"><div style="font-size:44px">🔄</div>
+      <div class="txt">Пульт обновился</div><div class="muted">Эта кнопка из старого сообщения. Открой свежий пульт — всё будет на месте.</div>
+      <button class="btn" onclick="__fresh()">📱 Открыть свежий пульт</button></div>`;
+    if (D) { app.insertAdjacentHTML("afterbegin", box.replace('margin-top:18px', 'margin:8px 0 14px')); window.scrollTo(0, 0); }
+    else app.innerHTML = box;
+    window.__fresh = () => { haptic("medium"); const u = `https://t.me/${bot}?start=app`;
+      if (tg.openTelegramLink) { tg.openTelegramLink(u); setTimeout(() => tg.close(), 300); } else location.href = u; };
   }
   boot();
   // вернулись в пульт (например, после оплаты) — тихо обновляем
