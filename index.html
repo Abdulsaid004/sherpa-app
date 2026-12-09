@@ -220,6 +220,7 @@
     border: 1px solid var(--line); border-bottom: 0; border-radius: 28px 28px 0 0; padding: 10px 18px calc(24px + env(safe-area-inset-bottom));
     animation: up .3s cubic-bezier(.2,.8,.2,1); }
   @keyframes up { from { transform: translateY(60px); opacity: .3; } }
+  .sheet.calsheet { height: 88vh; }  /* календарь всегда одной высоты — не прыгает при смене дня */
   .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); margin: 0 auto 12px; }
   .sheet h3 { margin: 4px 0 10px; font-size: 22px; letter-spacing: -.4px; }
   .sheet .x { float: right; background: var(--glass2); border: 0; color: var(--hint); width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
@@ -741,7 +742,7 @@
       const sc = sh.scrollTop;
       sh.innerHTML = `<div class="grab"></div><button class="x" onclick="__close()">✕</button>${h}`;
       sh.scrollTop = sc;
-    } else sheet(h);
+    } else { sheet(h); document.querySelector("#shade .sheet").classList.add("calsheet"); }
   }
   window.__todo = async (el, id, inCal) => { if (!live()) return; haptic(); const j = await act(el, "todo_toggle", { id }); calCache = {}; if (inCal && j && j.ok) __cal(null, null, true); };
   window.__todoDel = (id, inCal) => confirmAsk("Удалить это дело?", async () => { const j = await act(null, "todo_del", { id }); calCache = {}; if (inCal && j && j.ok) __cal(null, null, true); });
