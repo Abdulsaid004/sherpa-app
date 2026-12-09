@@ -87,7 +87,7 @@
   .bp.open { border-color: #4a3a1f; background: linear-gradient(135deg, #241b10, #141b24); }
 
   /* --- кнопки --- */
-  button.btn { appearance: none; border: 0; width: 100%; border-radius: 14px; padding: 14px; font: inherit; font-weight: 700; font-size: 15px;
+  button.btn, label.btn { appearance: none; display: block; text-align: center; border: 0; width: 100%; border-radius: 14px; padding: 14px; font: inherit; font-weight: 700; font-size: 15px;
     background: linear-gradient(135deg, var(--fire), #ff6a3d); color: #1a0d00; cursor: pointer; margin-top: 14px; }
   button.btn.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); font-weight: 600; }
   button.btn.done { background: rgba(60,207,142,.14); color: var(--ok); }
@@ -137,6 +137,40 @@
   nav button.on { color: var(--text); font-weight: 600; }
   nav button.on svg { background: rgba(255,138,61,.18); color: var(--fire); }
   .empty { text-align: center; padding: 60px 18px; }
+  /* --- окна поверх (sheet), сообщения (toast) --- */
+  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: #111821; border: 1px solid var(--line); border-bottom: 0;
+    border-radius: 22px 22px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom)); animation: up .22s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: .4; } }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: #2b3746; margin: 0 auto 12px; }
+  .sheet h3 { margin: 4px 0 8px; font-size: 21px; letter-spacing: -.3px; }
+  .sheet .x { float: right; background: var(--card2); border: 0; color: var(--hint); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+  .sheet .rich { white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+  .sheet .rich code { background: var(--card2); padding: 1px 5px; border-radius: 6px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .opt { padding: 10px 13px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+  .opt.on { border-color: var(--fire); background: #2a1d14; color: var(--fire2); font-weight: 600; }
+  .lbl2 { font-size: 13px; color: var(--hint); margin-top: 14px; }
+  .ans { display: block; width: 100%; text-align: left; margin-top: 10px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line);
+    color: var(--text); font: inherit; cursor: pointer; }
+  .ans:active { border-color: var(--fire); }
+  .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; width: calc(100% - 32px); max-width: 520px;
+    background: #1d2733; border: 1px solid #2f3e50; border-radius: 16px; padding: 13px 15px; font-size: 14px; white-space: pre-wrap; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    animation: up .2s ease-out; }
+  .toast.bad { border-color: #6a3030; background: #2a1717; }
+  button.btn[disabled] { opacity: .6; }
+  button.btn.small { padding: 10px; font-size: 13px; margin-top: 8px; }
+  .x-goal { background: none; border: 0; color: #5d6b7c; font-size: 18px; cursor: pointer; padding: 4px 6px; }
+  .copy { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-top: 8px; }
+  .copy b { flex: 1; font-variant-numeric: tabular-nums; }
+  .copy button { background: var(--card2); border: 1px solid var(--line); color: var(--text); border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .tariff { border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 10px; cursor: pointer; background: var(--card); }
+  .tariff.on { border-color: var(--fire); background: #22180f; }
+  .tariff .p { font-size: 20px; font-weight: 800; }
+  .sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .sw i { width: 46px; height: 28px; border-radius: 28px; background: #2b3542; position: relative; flex: none; transition: .2s; }
+  .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: .2s; }
+  .sw.on i { background: var(--ok); } .sw.on i::after { left: 21px; }
   footer { text-align: center; color: #56657a; font-size: 12px; margin-top: 22px; }
 </style>
 </head>
@@ -199,6 +233,200 @@
     const url = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text);
     if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
   }
+  // ---------- сервер пульта: всё делаем прямо здесь ----------
+  let API = null, busy = false;
+  const hashApi = (location.hash.match(/(?:^#|&)api=([^&]+)/) || [])[1];
+  if (hashApi) API = decodeURIComponent(hashApi);
+  const live = () => !!(API && tg && tg.initData);
+  const full = () => live() && D && D.x;   // живые данные уже пришли с сервера
+  async function call(action, data = {}, opts = {}) {
+    if (!live()) return null;
+    if (busy && !opts.quiet) return null;
+    busy = !opts.quiet;
+    try {
+      const r = await fetch(API + "/api/" + action, { method: "POST", headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ initData: tg.initData, data }) });
+      const j = await r.json().catch(() => ({ ok: false, error: "Сервер не ответил" }));
+      if (j.state) { D = Object.assign(j.state, { v: j.state.v }); }
+      if (!j.ok) { if (!opts.quiet) toast(j.error === "auth" ? "Открой пульт заново из бота: /app" : j.error || "Ошибка", true); haptic("heavy"); }
+      if (j.state && !opts.noRender) render();
+      return j;
+    } catch (e) {
+      if (!opts.quiet) toast("Нет связи с Шерпой. Открой пульт заново: кнопка «Пульт» в чате с ботом или /app.", true);
+      return null;
+    } finally { busy = false; }
+  }
+  // кнопка «в работе», пока ждём ответ
+  async function act(el, action, data, done) {
+    if (el) { el.disabled = true; el.dataset.t = el.innerHTML; el.innerHTML = "⏳"; }
+    const j = await call(action, data);
+    if (el && document.body.contains(el)) { el.disabled = false; el.innerHTML = el.dataset.t; }
+    if (j && j.ok) { haptic("medium"); if (j.msg) toast(j.msg); if (done) done(j); }
+    return j;
+  }
+  let toastT = 0;
+  function toast(html, bad) {
+    document.querySelectorAll(".toast").forEach(x => x.remove());
+    const t = document.createElement("div");
+    t.className = "toast" + (bad ? " bad" : ""); t.innerHTML = html;
+    t.onclick = () => t.remove();
+    document.body.appendChild(t);
+    clearTimeout(toastT); toastT = setTimeout(() => t.remove(), bad ? 4500 : 6000);
+  }
+  function sheet(html) {
+    closeSheet();
+    const sh = document.createElement("div");
+    sh.className = "shade"; sh.id = "shade";
+    sh.innerHTML = `<div class="sheet"><div class="grab"></div><button class="x" onclick="__close()">✕</button>${html}</div>`;
+    sh.addEventListener("click", e => { if (e.target === sh) closeSheet(); });
+    document.body.appendChild(sh);
+    if (tg && tg.BackButton) { tg.BackButton.show(); }
+  }
+  function closeSheet() {
+    const sh = document.getElementById("shade"); if (sh) sh.remove();
+    if (tg && tg.BackButton) tg.BackButton.hide();
+  }
+  if (tg && tg.BackButton) tg.BackButton.onClick(closeSheet);
+  window.__close = closeSheet;
+  function confirmAsk(text, yes) {
+    if (tg && tg.showConfirm) tg.showConfirm(text, ok => ok && yes()); else if (confirm(text)) yes();
+  }
+
+  // ---------- действия ----------
+  window.__step = el => live() ? act(el, "step") : openBot("do_step");
+  window.__task = (el, id) => live() ? act(el, "task", { id }) : openBot("do_task_" + id);
+  window.__delay = (el, id) => act(el, "route_delay", { id });
+  window.__publish = (el, id) => act(el, "route_publish", { id });
+  window.__endRoute = id => confirmAsk("Завершить маршрут? Шаги дня приходить перестанут.", () => act(null, "route_end", { id }));
+  window.__skipMenu = id => {
+    const r = D.r.find(x => x.id === id); const todo = (r && r.t || []).filter(t => t[3] === "todo");
+    if (!todo.length) { toast("Нет задач для пропуска"); return; }
+    sheet(`<h3>Какую задачу пропустить?</h3><p class="muted">Иногда обойти скалу — тоже путь к вершине 🧗</p>` +
+      todo.map(t => `<button class="ans" onclick="__skip(this, ${t[0]})">⏭ ${esc(t[2])}</button>`).join(""));
+  };
+  window.__skip = (el, id) => act(el, "task", { id, status: "skipped" }, () => closeSheet());
+  window.__archive = id => { const g = D.g.find(x => x[3] === id) || [0, ""];
+    confirmAsk(`Убрать цель «${g[1]}» из списка?${g[2] ? " Её маршрут тоже завершится." : ""}`, () => act(null, "goal_archive", { goal: id })); };
+  window.__join = (el, what) => live() ? act(el, what === "tri" ? "tri_join" : "ch_join") : openBot(what === "tri" ? "go_tri" : "go_challenge");
+  window.__info = async (el, what) => {
+    if (!live()) { openBot(what === "tri" ? "go_tri" : "go_challenge"); return; }
+    const j = await act(el, "info", { what });
+    if (j && j.ok) sheet(`<h3>${what === "tri" ? "🏅 Триатлон Шерпы" : "❄️ Зимнее восхождение"}</h3><div class="rich">${j.html.replace(/^<b>[^<]*<\/b>\n+/, "")}</div>` +
+      ((what === "tri" ? D.tri.open && !D.tri.in : D.w.open && !D.w.in) ? `<button class="btn" onclick="__close();__join(null,'${what}')">${what === "tri" ? "🏅 Записаться на Триатлон" : "❄️ Записаться бесплатно"}</button>` : ""));
+  };
+  window.__evening = el => full() && act(el, "evening", { on: !D.x.eve });
+  window.__connect = () => { haptic(); const u = `https://t.me/${D.bot}?startchannel&admin=post_messages+edit_messages+delete_messages`; tg && tg.openTelegramLink ? tg.openTelegramLink(u) : location.href = u; };
+  window.__refresh = el => act(el, "state", {}, () => toast("Обновлено ✓"));
+
+  // мастер маршрута
+  let wiz = null;
+  async function needFull() { if (!full()) await call("state", {}, { quiet: true }); return !!full(); }
+  window.__wizard = async goalId => {
+    if (!live()) { openBot("go_route"); return; }
+    if (!await needFull()) return;
+    const g = D.g.find(x => x[3] === goalId) || D.g.find(x => !x[2]);
+    if (!g) { toast("Сначала запиши цель в канале: #цель …"); return; }
+    wiz = { goal: g[3], text: g[1], cat: g[4] || "other", months: 3, minutes: 30, level: "b" };
+    drawWizard();
+  };
+  function drawWizard() {
+    const W = D.x.wiz, o = (key, list) => `<div class="opts">${list.map(([k, v]) => `<div class="opt ${String(wiz[key]) === String(k) ? "on" : ""}" onclick="__wset('${key}','${k}')">${esc(v)}</div>`).join("")}</div>`;
+    sheet(`<h3>🗺 Маршрут к цели</h3><div style="font-weight:600">🎯 ${esc(wiz.text)}</div>
+      <div class="lbl2">Что это за цель?</div>${o("cat", W.cat)}
+      <div class="lbl2">За какой срок дойти до вершины?</div>${o("months", W.months)}
+      <div class="lbl2">Сколько времени в день?</div>${o("minutes", W.min)}
+      <div class="lbl2">Твой уровень сейчас?</div>${o("level", W.lvl)}
+      <button class="btn" onclick="__build(this)">🏔 Построить маршрут</button>`);
+  }
+  window.__wset = (k, v) => { haptic(); wiz[k] = v; const y = document.querySelector(".sheet").scrollTop; drawWizard(); document.querySelector(".sheet").scrollTop = y; };
+  window.__build = async el => {
+    const j = await act(el, "route_build", { goal: wiz.goal, cat: wiz.cat, months: +wiz.months, minutes: +wiz.minutes, level: wiz.level });
+    if (j && j.error === "premium") { closeSheet(); toast(j.msg); __premium(); return; }
+    if (j && j.ok) { closeSheet(); tab = "route"; routeIdx = Math.max(0, D.r.findIndex(r => r.id === j.route)); render(); }
+  };
+
+  // квиз «Какая ты стихия?»
+  let qa = "";
+  window.__quiz = async () => { if (!live()) { openBot("go_quiz"); return; } if (!await needFull()) return; qa = ""; drawQuiz(); };
+  function drawQuiz() {
+    const Q = D.x.quiz, i = qa.length, [q, answers] = Q[i];
+    sheet(`<div class="tag">Вопрос ${i + 1} из ${Q.length}</div>${bar(i / Q.length)}<h3 style="margin-top:12px">${esc(q)}</h3>` +
+      answers.map(([a, k]) => `<button class="ans" onclick="__qa('${k}')">${esc(a)}</button>`).join(""));
+  }
+  window.__qa = async k => {
+    haptic(); qa += k;
+    if (qa.length < D.x.quiz.length) { drawQuiz(); return; }
+    sheet(`<div class="empty"><div style="font-size:42px">🧭</div><p class="muted">Считаю…</p></div>`);
+    const j = await call("quiz", { answers: qa });
+    if (!j || !j.ok) { closeSheet(); return; }
+    const e = j.quiz;
+    sheet(`<h3>${e.emoji} ${esc(e.name)} · ${esc(e.element)}</h3><p style="margin:0 0 10px"><i>${esc(e.motto)}</i></p>
+      <img src="${e.img}" alt="" style="width:100%;border-radius:16px;display:block">
+      <p><b>💪 Сила:</b> ${esc(e.strength)}</p><p><b>⚠️ Ловушка:</b> ${esc(e.risk)}</p><p><b>🧭 Совет Шерпы:</b> ${esc(e.advice)}</p>
+      <p class="muted">🏔 Горы ${e.pct.m}% · 🌊 Вода ${e.pct.d}% · 🧗 Скалы ${e.pct.c}%</p>
+      <div class="btns"><button class="btn ghost" onclick="__quizSend(this)">📩 Картинку в чат</button><button class="btn" onclick="__shareQuiz()">📤 Тест друзьям</button></div>`);
+  };
+  window.__quizSend = el => act(el, "quiz_send");
+  window.__shareQuiz = () => share(`https://t.me/${D.bot}?start=quiz_${D.id}`, "Какая ты стихия? Тест за 1 минуту 👇");
+
+  // Premium
+  let pay = { kind: null, method: null };
+  window.__premium = async () => {
+    if (!live()) { openBot("go_premium"); return; }
+    if (!await needFull()) return;
+    const p = D.x.pay; pay = { kind: p.pass.left ? "pass" : "month", method: null };
+    drawPremium();
+  };
+  function drawPremium() {
+    const p = D.x.pay, names = { mbank: "🇰🇬 MBank / О!Деньги", usdt: "💵 USDT (CryptoBot)", stars: "⭐ Telegram Stars" };
+    const price = m => m === "mbank" ? `${p[pay.kind].som} сом` : m === "usdt" ? `${p[pay.kind].usdt} USDT` : `${p[pay.kind].stars} ⭐${pay.kind === "month" ? "/мес" : ""}`;
+    let h = `<h3>💎 Шерпа Premium</h3>${D.pr.on ? `<p class="muted">✅ Premium активен${D.pr.until ? " до " + esc(D.pr.until) : ""}. Можно продлить заранее.</p>` : ""}
+      <div class="card list" style="margin-top:6px">${p.feat.map(f => `<div class="it" style="padding:9px 0">${esc(f)}</div>`).join("")}</div>`;
+    if (p.pass.left) h += `<div class="tariff ${pay.kind === "pass" ? "on" : ""}" onclick="__pk('pass')"><div class="row"><div class="grow"><b>🎟 Пропуск 2027</b><div class="muted">Год Premium вместо ${p.month.som * 12} сом · осталось мест ${p.pass.left} из ${p.pass.seats}${p.pass.days ? ` · ${p.pass.days} ${daysWord(p.pass.days)}` : " · последний день"}</div></div><span class="p">${p.pass.som} сом</span></div></div>`;
+    h += `<div class="tariff ${pay.kind === "month" ? "on" : ""}" onclick="__pk('month')"><div class="row"><div class="grow"><b>💎 Месяц</b><div class="muted">Подписка на 30 дней</div></div><span class="p">${p.month.som} сом</span></div></div>
+      <div class="lbl2">Способ оплаты</div>` +
+      p.methods.map(m => `<button class="ans" onclick="__pay(this,'${m}')">${names[m]} — <b>${price(m)}</b></button>`).join("") +
+      `<p class="muted" style="margin-top:12px">Оплачивая, ты соглашаешься с условиями (/terms в боте).</p>`;
+    sheet(h);
+  }
+  window.__pk = k => { haptic(); pay.kind = k; drawPremium(); };
+  window.__pay = async (el, method) => {
+    const j = await act(el, "pay", { kind: pay.kind, method });
+    if (!j || !j.ok) return;
+    if (j.invoice) {
+      tg.openInvoice(j.invoice, status => {
+        if (status === "paid") { closeSheet(); toast("🎉 Оплата прошла! Premium включается…"); setTimeout(() => call("state", {}, { quiet: true }), 2500); }
+        else if (status === "failed") toast("Оплата не прошла. Попробуй ещё раз.", true);
+      });
+    } else if (j.url) {
+      pay.order = j.order;
+      sheet(`<h3>💵 Оплата USDT</h3><p class="muted">Откроется @CryptoBot — оплати с баланса или любого кошелька. Счёт действует 1 час. Потом вернись сюда и нажми «Проверить».</p>
+        <button class="btn" onclick="__openPay('${encodeURIComponent(j.url)}')">💵 Оплатить в CryptoBot</button>
+        <button class="btn ghost" onclick="__check(this)">✅ Я оплатил — проверить</button>`);
+    } else if (j.mbank) {
+      const m = j.mbank; pay.order = j.order;
+      sheet(`<h3>🇰🇬 ${esc(m.title)} — MBank</h3>
+        <p>1. Переведи <b>${m.sum} сом</b> по номеру${m.name ? ` (${esc(m.name)})` : ""}:</p><div class="copy"><b>${esc(m.phone)}</b><button onclick="__copy('${esc(m.phone)}')">Копировать</button></div>
+        <p>2. В комментарии к переводу укажи код:</p><div class="copy"><b>${esc(m.code)}</b><button onclick="__copy('${esc(m.code)}')">Копировать</button></div>
+        <p>3. Загрузи скриншот чека:</p>
+        <label class="btn" style="display:block;text-align:center;box-sizing:border-box">📎 Выбрать чек<input type="file" accept="image/*,application/pdf" style="display:none" onchange="__receipt(this)"></label>
+        <p class="muted">Проверим обычно за час — Premium включится сам, пришлю сообщение.</p>`);
+    }
+  };
+  window.__openPay = u => { const url = decodeURIComponent(u); tg && tg.openTelegramLink && /^https:\/\/t\.me\//.test(url) ? tg.openTelegramLink(url) : tg.openLink(url); };
+  window.__check = el => act(el, "pay_check", { order: pay.order }, j => {
+    if (j.status === "approved") { closeSheet(); toast("🎉 Оплата получена, Premium активен!"); call("state", {}, { quiet: true }); }
+    else toast(j.status === "expired" ? "Счёт истёк — создай новый." : "Оплата пока не видна. Подожди минуту и нажми ещё раз.", j.status === "expired");
+  });
+  window.__copy = t => { try { navigator.clipboard.writeText(t); toast("Скопировано ✓"); } catch (e) { toast(t); } };
+  window.__receipt = input => {
+    const f = input.files && input.files[0]; if (!f) return;
+    if (f.size > 9 * 1024 * 1024) { toast("Файл больше 9 МБ", true); return; }
+    const rd = new FileReader();
+    rd.onload = () => act(input.parentElement, "receipt", { order: pay.order, file: rd.result }, () => closeSheet());
+    rd.readAsDataURL(f);
+  };
+
   window.__go = openBot;
   window.__tab = t => { haptic(); tab = t; render(); window.scrollTo(0, 0); };
   window.__route = i => { haptic(); routeIdx = i; render(); };
@@ -249,7 +477,7 @@
       h += `<h2>Шаг дня</h2>
         <div class="card step"><div class="lbl">👣 ${esc(r.g)}</div><div class="txt">${esc(r.st)}</div>
         <div class="muted">Шаг поднимает на маршруте и держит серию 🔥</div>
-        ${D.today.done ? `<button class="btn done" disabled>✓ Шаг сделан — до завтра!</button>` : `<button class="btn" onclick="__go('do_step')">✅ Сделал</button>`}</div>`;
+        ${D.today.done ? `<button class="btn done" disabled>✓ Шаг сделан — до завтра!</button>` : `<button class="btn" onclick="__step(this)">✅ Сделал</button>`}</div>`;
       const todo = (r.t || []).filter(t => t[3] === "todo" || t[4]);
       if (todo.length) {
         h += `<h2>Задачи лагеря <span class="more" onclick="__tab('route')">Маршрут ›</span></h2><div class="card list">` +
@@ -258,11 +486,11 @@
     } else if (D.g.length) {
       h += `<h2>Шаг дня</h2><div class="card"><div class="txt" style="font-weight:600">У цели «${esc(D.g[0][1])}» ещё нет маршрута</div>
         <div class="muted">Я разобью её на 4 лагеря с задачами и буду каждое утро давать шаг.</div>
-        <button class="btn" onclick="__go('go_route')">🗺 Построить маршрут</button></div>`;
+        <button class="btn" onclick="__wizard(${D.g[0][3] || 0})">🗺 Построить маршрут</button></div>`;
     } else {
       h += `<h2>С чего начать</h2><div class="card"><div style="font-weight:600">Подключи меня к своему каналу-дневнику</div>
         <div class="muted">Пиши посты как обычно, а цели отмечай <b>#цель</b>. Я построю маршрут и буду вести тебя каждый день.</div>
-        <button class="btn" onclick="__go('start')">➕ Подключить канал</button></div>`;
+        <button class="btn" onclick="__connect()">➕ Подключить канал</button></div>`;
     }
     return h;
   }
@@ -282,7 +510,7 @@
   function taskRow(t) {
     const st = t[3];
     const btn = st === "done" ? `<span class="chk on">${I.check}</span>` : st === "skipped" ? `<span class="chk skip">⏭</span>`
-      : `<button class="chk" onclick="__go('do_task_${t[0]}')" aria-label="Выполнить">${I.check}</button>`;
+      : `<button class="chk" onclick="__task(this, ${t[0]})" aria-label="Выполнить">${I.check}</button>`;
     return `<div class="it"><div class="ic">📌</div><div class="grow"><div style="${st !== "todo" ? "color:var(--hint);text-decoration:line-through" : ""}">${esc(t[2])}</div><div class="tag">#задача ${t[1]}</div></div>${btn}</div>`;
   }
 
@@ -310,10 +538,13 @@
   }
 
   function viewRoute() {
+    const free = D.g.filter(g => !g[2]);
+    const newRoutes = () => free.length ? `<h2>🎯 Цели без маршрута</h2><div class="card list">` + free.map(g => `<div class="it"><div class="ic num">${g[0]}</div><div class="grow">${esc(g[1])}</div><button class="btn small" style="width:auto;margin:0;padding:9px 12px" onclick="__wizard(${g[3]})">🗺 Маршрут</button></div>`).join("") + `</div>` : "";
     if (!D.r.length) {
+      if (free.length) return `<h1>Маршрут</h1><p class="muted" style="margin:6px 0 0">Выбери цель — я разобью её на 4 лагеря с задачами и буду каждое утро давать шаг.</p>` + newRoutes();
       return `<h1>Маршрут</h1><div class="card" style="margin-top:16px"><div style="font-weight:600">Маршрута пока нет</div>
-        <div class="muted">${D.ch.length ? "Напиши в канале <b>#цель</b>" : "Подключи меня к своему каналу-дневнику и напиши там <b>#цель</b>"} — и я построю путь из 4 лагерей: базовый, лагерь 1, лагерь 2 и вершина.</div>
-        <button class="btn" onclick="__go('go_route')">🗺 Построить маршрут</button></div>`;
+        <div class="muted">${D.ch.length ? "Напиши в канале пост <b>#цель …</b> — цель появится здесь, и я построю к ней путь из 4 лагерей." : "Подключи меня к своему каналу-дневнику и напиши там <b>#цель …</b> — я построю путь из 4 лагерей: базовый, лагерь 1, лагерь 2 и вершина."}</div>
+        ${D.ch.length ? `<button class="btn ghost" onclick="__refresh(this)">↻ Обновить</button>` : `<button class="btn" onclick="__connect()">➕ Подключить канал</button>`}</div>`;
     }
     const r = D.r[Math.min(routeIdx, D.r.length - 1)];
     let h = `<h1>Маршрут</h1><div style="height:12px"></div>`;
@@ -327,9 +558,15 @@
         <div class="grow"><div style="font-weight:600">${esc(c[0])}</div><div class="tag">${esc(c[1])}${c[3] ? " · до " + esc(c[3]) : ""}</div></div>
         ${c[4] ? `<span class="late">отстаёт</span>` : ""}</div>`).join("") + `</div>`;
     if (r.t && r.t.length) h += `<h2>Задачи: ${esc((r.c[r.cur] || [""])[0])}</h2><div class="card list">${r.t.map(taskRow).join("")}</div>`;
-    h += `<p class="muted" style="margin-top:12px">Шаг дня поднимает между задачами, задача открывает путь дальше. Можно отмечать и в канале: <b>#шаг</b>, <b>#задача N</b>.</p>
-      <button class="btn ghost" onclick="__go('go_route')">Открыть маршрут в боте</button>`;
-    return h;
+    h += `<p class="muted" style="margin-top:12px">Шаг дня поднимает между задачами, задача открывает путь дальше. Можно отмечать и в канале: <b>#шаг</b>, <b>#задача N</b>.</p>`;
+    if (live()) {
+      h += `<h2>🧭 Управление</h2><div class="btns">
+        <button class="btn ghost" onclick="__delay(this, ${r.id})">🧭 +7 дней к графику</button>
+        <button class="btn ghost" onclick="__skipMenu(${r.id})">⏭ Пропустить задачу</button>
+        <button class="btn ghost" onclick="__publish(this, ${r.id})">📢 Карту в канал</button>
+        <button class="btn ghost" onclick="__endRoute(${r.id})">🏁 Завершить</button></div>`;
+    }
+    return h + newRoutes();
   }
 
   // ---------- вкладка «Восхождение» ----------
@@ -340,13 +577,13 @@
     if (!w.in) {
       h += w.open ? `<div class="banner">${deco}<div class="k">❄️ Челлендж · с 1 января</div><div class="t">Зимнее восхождение</div>
         <div class="muted" style="max-width:75%">31 день шагов к своей цели. Пик Ленина 7 134 м, связки с друзьями, общий рейтинг. Уже идут: ${w.n}</div>
-        <button class="btn" onclick="__go('go_challenge')">❄️ Записаться бесплатно</button></div>`
+        <div class="btns"><button class="btn ghost" onclick="__info(this,'challenge')">Правила</button><button class="btn" onclick="__join(this,'challenge')">❄️ Записаться</button></div></div>`
         : `<div class="card muted">Запись на «Зимнее восхождение» закрыта.</div>`;
     } else {
       const tag = w.st === "before" ? "старт 1 января" : (w.st === "run" ? `день ${w.day} из ${w.days}` : "завершён");
       h += `<div class="banner">${deco}<div class="k">❄️ ${tag}</div><div class="t">Зимнее восхождение</div>
         <div class="row" style="margin-top:10px"><div class="grow">${bar(w.alt / w.peak, "ice")}</div><b class="num">${nf(w.alt)} м</b></div>
-        <div class="muted">из ${nf(w.peak)} м · участник №${w.no}</div></div>
+        <div class="muted">из ${nf(w.peak)} м · участник №${w.no}</div>${live() ? `<button class="btn ghost small" onclick="__info(this,'challenge')">Правила и рейтинг</button>` : ""}</div>
         <div class="stats" style="margin-top:10px">` +
         (w.st === "before"
           ? `<div class="stat"><b class="num">${w.left}</b><span>${daysWord(w.left)} до старта</span></div><div class="stat"><b>№${w.no}</b><span>участник</span></div>`
@@ -367,13 +604,13 @@
         (t.place ? `<div class="row" style="margin-bottom:6px"><b class="num" style="font-size:22px">${t.score}</b><span class="muted">из ${t.max} · место ${t.place} из ${t.total}</span></div>` : `<div class="muted" style="margin-bottom:6px">Участник №${t.no} · старт ${esc(t.start)} · 🫁 ${t.oxy}</div>`) +
         t.s.map(s => `<div style="margin-top:10px"><div class="row"><span class="grow"><b>${s[0]} ${esc(s[1])}</b>${s[5] ? " 🧭" : ""}${s[4] ? ` <span class="late">сейчас</span>` : ""}</span><span class="tag">${esc(s[6])}</span></div>
           <div class="row" style="margin-top:6px"><div class="grow">${bar(s[2], s[2] >= 1 ? "ok" : "")}</div><span class="tag num">${pct(s[2])}% · ${esc(s[3])}</span></div></div>`).join("") +
-        `<button class="btn ghost" onclick="__go('go_tri')">Открыть в боте</button></div>`;
+        `<button class="btn ghost" onclick="__info(this,'tri')">Правила и рейтинг</button></div>`;
     } else if (t.open) {
       h += `<h2>🏅 Триатлон Шерпы</h2><div class="card"><div class="muted">Второй сезон с ${esc(t.start)}: 🏔 горы → 🌊 вода → 🧗 скалы, по 10 дней. На этапе своей стихии шаг стоит больше.</div>
-        <button class="btn ghost" onclick="__go('go_tri')">🏅 Подробнее</button></div>`;
+        <div class="btns"><button class="btn ghost" onclick="__info(this,'tri')">Подробнее</button><button class="btn" onclick="__join(this,'tri')">🏅 Записаться</button></div></div>`;
     } else if (t.run) {
       h += `<h2>🏅 Триатлон Шерпы</h2><div class="card"><div class="muted">Триатлон уже идёт, запись закрыта. Смотри рейтинг и следи за участниками — следующий сезон анонсируем в боте.</div>
-        <button class="btn ghost" onclick="__go('go_tri')">🏅 Рейтинг</button></div>`;
+        <button class="btn ghost" onclick="__info(this,'tri')">🏅 Рейтинг</button></div>`;
     }
     return h;
   }
@@ -390,7 +627,7 @@
     } else {
       h += `<div class="card muted">Ты пока идёшь один. ${w.in ? "Позови друзей — до " + D.rope_max + " человек." : "Запишись на «Зимнее восхождение» и собери связку."}</div>`;
     }
-    h += w.in ? `<button class="btn" onclick="__shareRope()">🔗 Позвать в связку</button>` : `<button class="btn" onclick="__go('go_challenge')">❄️ Записаться на восхождение</button>`;
+    h += w.in ? `<button class="btn" onclick="__shareRope()">🔗 Позвать в связку</button>` : (w.open ? `<button class="btn" onclick="__join(this,'challenge')">❄️ Записаться на восхождение</button>` : "");
     h += `<h2>👥 Друзья</h2><div class="stats"><div class="stat"><b class="num">${came}</b><span>пришли</span></div><div class="stat"><b class="num">${active}</b><span>активны</span></div><div class="stat"><b class="num">+${Math.min(active, 5) * 300}</b><span>метров тебе</span></div></div>
       <div class="card" style="margin-top:10px"><div style="font-weight:600">${left ? `Ещё ${left} ${plural(left, "друг", "друга", "друзей")} — и месяц 💎 Premium в подарок` : "💎 Месяц Premium за друзей получен!"}</div>
       <div class="muted">Друг подключил канал или записался на восхождение — вам обоим +300 м.</div>${bar(Math.min(active, 3) / 3)}
@@ -419,13 +656,16 @@
       h += `<h2>📢 Каналы</h2><div class="card list">` + D.ch.map(c => `<div class="it"><div class="ic">📢</div><div class="grow">${esc(c.n)}<div class="tag">${c.p} ${plural(c.p, "пост", "поста", "постов")} за 7 дней</div></div><span class="num">🔥 ${c.s}</span></div>`).join("") + `</div>`;
     }
     if (D.g.length) {
-      h += `<h2>🎯 Цели</h2><div class="card list">` + D.g.map(g => `<div class="it"><div class="ic num">${g[0]}</div><div class="grow">${esc(g[1])}</div>${g[2] ? "🗺" : `<span class="tag">без маршрута</span>`}</div>`).join("") + `</div>`;
+      h += `<h2>🎯 Цели</h2><div class="card list">` + D.g.map(g => `<div class="it"><div class="ic num">${g[0]}</div><div class="grow">${esc(g[1])}<div class="tag">${g[2] ? "🗺 маршрут построен" : "без маршрута"}</div></div>${!g[2] && live() ? `<button class="btn small" style="width:auto;margin:0;padding:8px 11px" onclick="__wizard(${g[3]})">🗺</button>` : ""}${live() ? `<button class="x-goal" aria-label="Убрать цель" onclick="__archive(${g[3]})">✕</button>` : ""}</div>`).join("") + `</div>`;
     }
     const bs = [];
-    if (!D.pr.on) bs.push(`<button class="btn" onclick="__go('go_premium')">💎 Premium</button>`);
-    if (!D.el) bs.push(`<button class="btn ghost" onclick="__go('go_quiz')">🧭 Моя стихия</button>`);
-    if (bs.length) h += bs.length === 1 ? bs[0] : `<div class="btns">${bs.join("")}</div>`;
-    h += `<footer>Данные на ${esc(D.at)} · обновить: /app в боте</footer>`;
+    bs.push(`<button class="btn${D.pr.on ? " ghost" : ""}" onclick="__premium()">💎 ${D.pr.on ? "Мой Premium" : "Premium"}</button>`);
+    bs.push(`<button class="btn ghost" onclick="__quiz()">🧭 ${D.el ? "Пройти тест ещё раз" : "Моя стихия"}</button>`);
+    h += `<div class="btns">${bs.join("")}</div>`;
+    if (full()) {
+      h += `<h2>⚙️ Настройки</h2><div class="card"><div class="sw ${D.x.eve ? "on" : ""}" onclick="__evening(this)"><div><div style="font-weight:600">🌙 Вечернее напоминание</div><div class="muted">В 20:00, если шага ещё нет</div></div><i></i></div></div>`;
+      h += `<footer>Данные живые · <span style="color:var(--fire);cursor:pointer" onclick="__refresh(this)">↻ обновить</span></footer>`;
+    } else h += `<footer>Данные на ${esc(D.at)} · обновить: /app в боте</footer>`;
     return h;
   }
 
@@ -433,7 +673,9 @@
   const TABS = [["today", "Сегодня", I.today], ["route", "Маршрут", I.route], ["climb", "Восхождение", I.climb], ["rope", "Связка", I.rope], ["me", "Профиль", I.me]];
   function render() {
     const head = `<div class="top"><div class="logo">${I.logo} Шерпа</div><div class="pill">🏔 ${esc(D.rank.name)} · ур. ${D.rank.lvl}</div></div>`;
-    const v = { today: viewToday, route: viewRoute, climb: viewClimb, rope: viewRope, me: viewMe }[tab]();
+    let v;
+    try { v = { today: viewToday, route: viewRoute, climb: viewClimb, rope: viewRope, me: viewMe }[tab](); }
+    catch (e) { console.error(e); v = `<div class="card muted" style="margin-top:16px">Не получилось показать этот раздел. Нажми <b>/app</b> в боте ещё раз.</div>`; }
     app.innerHTML = head + v;
     nav.hidden = false;
     nav.innerHTML = TABS.map(([k, name, ic]) => `<button class="${k === tab ? "on" : ""}" onclick="__tab('${k}')">${ic}<span>${name}</span></button>`).join("");
@@ -443,15 +685,26 @@
     app.innerHTML = `<div class="empty"><div style="font-size:48px">🏔</div><h2 style="justify-content:center">Шерпа</h2><p class="muted">${msg}</p></div>`;
   }
 
-  const raw = findParam();
-  if (!raw) { noData("Открой пульт из бота: команда <b>/app</b>"); return; }
-  decode(raw).then(d => {
-    D = d;
-    if (!D.v || D.v < 2) { noData("Пульт обновился 🎉 Нажми <b>/app</b> в боте ещё раз."); return; }
-    const want = (location.hash.match(/(?:^#|&)tab=(\w+)/) || [])[1];
-    if (want && ["today", "route", "climb", "rope", "me"].includes(want)) tab = want;
-    render();
-  }).catch(e => { console.error(e); noData("Не получилось прочитать данные. Нажми <b>/app</b> в боте ещё раз."); });
+  const want = (location.hash.match(/(?:^#|&)tab=(\w+)/) || [])[1];
+  if (want && ["today", "route", "climb", "rope", "me"].includes(want)) tab = want;
+  async function boot() {
+    const raw = findParam();
+    if (raw) {
+      try { D = await decode(raw); } catch (e) { console.error(e); D = null; }
+      if (D && (!D.v || D.v < 2)) D = null;
+      if (D && D.api && !API) API = D.api;
+      if (D) render();
+    }
+    if (live()) {
+      const j = await call("state", {}, { quiet: !!D });
+      if (j && j.ok) return;
+    }
+    if (!D) noData(raw ? "Не получилось загрузить данные. Нажми <b>/app</b> в боте ещё раз." : "Открой пульт из бота: команда <b>/app</b>");
+  }
+  boot();
+  // вернулись в пульт (например, после оплаты) — тихо обновляем
+  if (tg && tg.onEvent) tg.onEvent("activated", () => live() && D && call("state", {}, { quiet: true }));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && live() && D) call("state", {}, { quiet: true }); });
 })();
 </script>
 </body>
