@@ -237,6 +237,20 @@
   .sw.on i { background: var(--ok); } .sw.on i::after { left: 22px; }
   /* --- награда --- */
   #fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  .todo .it { gap: 12px; }
+  .todo .tx { font-weight: 500; }
+  .todo .on .tx { color: var(--hint); text-decoration: line-through; }
+  .todo .meta { display: flex; gap: 6px; margin-top: 3px; }
+  .todo .meta span { font-size: 12px; color: var(--hint); }
+  .todo .meta .lt { color: var(--fire2); }
+  .todo .del { background: none; border: 0; color: var(--hint); font-size: 15px; padding: 6px; cursor: pointer; opacity: .6; }
+  .todo .chk { flex: none; }
+  .row2 { display: flex; gap: 10px; margin-top: 12px; }
+  .row2 > * { flex: 1; }
+  .tg { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.12); font-weight: 600; font-size: 15px; cursor: pointer; color: var(--text); }
+  .tg.on { border-color: var(--fire); background: rgba(255,122,47,.14); color: var(--fire2); }
+  input[type=time].inp { padding: 11px 12px; text-align: center; color-scheme: dark; }
   .inp { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; color: var(--text); background: rgba(255,255,255,.05);
     border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 14px 15px; outline: none; resize: none; }
   .inp:focus { border-color: var(--fire); box-shadow: 0 0 0 3px rgba(255,122,47,.18); }
@@ -352,7 +366,7 @@
     if (j && j.ok) {
       try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
       if (j.msg) toast(j.msg);
-      const win = (action === "step" || action === "task") && !(data && data.status === "skipped") && !/уже отмечен|уже отмечена/.test(j.msg || "");
+      const win = ((action === "step" || action === "task") && !(data && data.status === "skipped") && !/уже отмечен|уже отмечена/.test(j.msg || "")) || (action === "todo_toggle" && j.done);
       if (win && !bpBefore && D.bp && D.bp.open) setTimeout(() => __showReward(), 450);
       else if (win || action === "route_build" || action === "ch_join" || action === "tri_join") confetti(80);
       if (done) done(j);
@@ -628,6 +642,7 @@
       h += `<h2>Шаг дня</h2>
         <div class="card step ${on ? "isdone" : ""}"><div class="lbl">👣 ${esc(r.g)}</div><div class="txt">${esc(r.st)}</div>
         ${on ? `<button class="btn done" disabled>✓ Сделано — серия горит</button>` : `<button class="btn" onclick="__step(this)">✅ Сделал</button>`}</div>`;
+      h += todoBlock();
       const todo = (r.t || []).filter(t => t[3] === "todo" || t[4]);
       if (todo.length) {
         h += `<h2>Задачи лагеря <span class="more" onclick="__tab('route')">Все ›</span></h2><div class="card list">` +
@@ -635,15 +650,42 @@
       }
     } else if (D.g.length) {
       h += `<h2>Шаг дня</h2><div class="card step"><div class="lbl">🎯 ${esc(D.g[0][1])}</div><div class="txt">Построй маршрут — и каждое утро будет шаг</div>
-        <button class="btn" onclick="__wizard(${D.g[0][3] || 0})">🗺 Построить маршрут</button></div>`;
+        <button class="btn" onclick="__wizard(${D.g[0][3] || 0})">🗺 Построить маршрут</button></div>` + todoBlock();
     } else {
       h += `<h2>С чего начать</h2><div class="card step"><div class="lbl">🎯 Первая цель</div><div class="txt">Чего хочешь добиться?</div>
         <div class="muted">Построю маршрут и буду давать шаг каждый день</div>
         <button class="btn" onclick="__newGoal()">🎯 Поставить цель</button>
-        ${D.ch.length ? "" : `<button class="btn ghost" onclick="__connect()">📢 Подключить канал (по желанию)</button>`}</div>`;
+        ${D.ch.length ? "" : `<button class="btn ghost" onclick="__connect()">📢 Подключить канал (по желанию)</button>`}</div>` + todoBlock();
     }
     return h;
   }
+  function todoBlock() {
+    const td = D.td || [];
+    if (!td.length && !live()) return "";
+    const dn = td.filter(t => t[4]).length;
+    let h = `<h2>Дела на сегодня ${td.length ? `<span class="num" style="color:var(--hint);margin-left:8px;letter-spacing:0">${dn}/${td.length}</span>` : ""}${live() ? `<span class="addg" onclick="__todoAdd()">+ Дело</span>` : ""}</h2>`;
+    if (!td.length) return h + `<div class="card muted" onclick="__todoAdd()" style="cursor:pointer">📝 Запиши дела на день — отмечай и получай опыт</div>`;
+    return h + `<div class="card list todo">` + td.map(t => `<div class="it ${t[4] ? "on" : ""}">
+      <button class="chk ${t[4] ? "on" : ""}" onclick="__todo(this, ${t[0]})" aria-label="Готово">${I.check}</button>
+      <div class="grow"><div class="tx">${esc(t[1])}</div>${t[2] || t[3] || t[5] ? `<div class="meta">${t[2] ? `<span>⏰ ${t[2]}</span>` : ""}${t[3] ? `<span>🔁 каждый день</span>` : ""}${t[5] ? `<span class="lt">↪ с прошлых дней</span>` : ""}</div>` : ""}</div>
+      ${live() ? `<button class="del" aria-label="Удалить" onclick="__todoDel(${t[0]})">✕</button>` : ""}</div>`).join("") + `</div>`;
+  }
+  window.__todo = (el, id) => { if (!live()) return; haptic(); act(el, "todo_toggle", { id }); };
+  window.__todoDel = id => confirmAsk("Удалить это дело?", () => act(null, "todo_del", { id }));
+  window.__todoAdd = () => {
+    if (!live()) return; haptic();
+    let rep = false;
+    sheet(`<h3>📝 Новое дело</h3><textarea class="inp" id="ttext" rows="2" maxlength="100" placeholder="Например: позвонить маме"></textarea>
+      <div class="row2"><input class="inp" type="time" id="ttime" aria-label="Время напоминания"><div class="tg" id="trep">🔁 Каждый день</div></div>
+      <div class="muted" style="margin-top:8px">⏰ Время — по желанию: бот напомнит в личке</div>
+      <button class="btn" id="tsave">Добавить</button>`);
+    const ta = document.getElementById("ttext"); setTimeout(() => ta.focus(), 250);
+    document.getElementById("trep").onclick = e => { haptic(); rep = !rep; e.currentTarget.classList.toggle("on", rep); };
+    document.getElementById("tsave").onclick = async e => {
+      const j = await act(e.currentTarget, "todo_add", { text: ta.value.trim(), time: document.getElementById("ttime").value, repeat: rep });
+      if (j && j.ok) closeSheet();
+    };
+  };
   window.__tips = () => { haptic(); sheet(`<h3>🧭 Проводник говорит</h3><div class="tips-all">${D.tips.map(t => `<p>${esc(t)}</p>`).join("")}</div>`); };
 
   function backpackCard() {
