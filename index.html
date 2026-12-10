@@ -261,9 +261,25 @@
   .todo .meta { display: flex; gap: 6px; margin-top: 3px; }
   .todo .meta span { font-size: 12px; color: var(--hint); }
   .todo .meta .lt { color: var(--fire2); }
-  .todo .del { background: none; border: 0; color: var(--hint); font-size: 15px; padding: 6px; cursor: pointer; opacity: .6; }
+  .todo .del, .subs .del { background: none; border: 0; color: var(--hint); font-size: 15px; padding: 6px; cursor: pointer; opacity: .6; }
   .todo .chk { flex: none; }
   .row2 { display: flex; gap: 10px; margin-top: 12px; }
+  .tapx { cursor: pointer; }
+  .more2 { color: var(--fire2); }
+  .sheet h4 { margin: 18px 0 8px; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--hint); font-weight: 700; }
+  .dhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 36px; }
+  .pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(62,224,161,.14); color: #3ee0a1; white-space: nowrap; }
+  .pill.skipped { background: rgba(255,255,255,.07); color: var(--hint); }
+  ol.how { margin: 0; padding: 0; list-style: none; counter-reset: h; }
+  ol.how li { counter-increment: h; position: relative; padding: 8px 0 8px 38px; font-size: 15px; line-height: 1.35; }
+  ol.how li::before { content: counter(h); position: absolute; left: 0; top: 6px; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center;
+    background: rgba(255,122,47,.14); color: var(--fire2); font-weight: 800; font-size: 13px; }
+  .tipbox { margin-top: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(255,196,80,.08); border: 1px solid rgba(255,196,80,.18); font-size: 14px; line-height: 1.4; }
+  .subs .it { padding: 8px 0; } .subs .tx { font-size: 15px; } .subs .it.on .tx { color: var(--hint); text-decoration: line-through; }
+  .chk.sm { width: 30px; height: 30px; border-radius: 9px; }
+  .addrow { display: flex; gap: 8px; margin-top: 8px; } .addrow .inp { flex: 1; font-size: 15px; padding: 11px 12px; }
+  .btn.sm { width: 48px; margin: 0; padding: 0; font-size: 22px; flex: none; }
+  .sheet.dsheet { max-height: 92vh; overflow-y: auto; }
   .row2 > * { flex: 1; }
   .tg { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05);
     border: 1px solid rgba(255,255,255,.12); font-weight: 600; font-size: 15px; cursor: pointer; color: var(--text); }
@@ -385,7 +401,7 @@
     if (j && j.ok) {
       try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
       if (j.msg) toast(j.msg);
-      const win = ((action === "step" || action === "task") && !(data && data.status === "skipped") && !/уже отмечен|уже отмечена/.test(j.msg || "")) || (action === "todo_toggle" && j.done);
+      const win = ((action === "step" || action === "task" || action === "task_report") && !(data && data.status === "skipped") && !/уже отмечен|уже отмечена/.test(j.msg || "")) || (action === "todo_toggle" && j.done);
       if (win && !bpBefore && D.bp && D.bp.open) setTimeout(() => __showReward(), 450);
       else if (win || action === "route_build" || action === "ch_join" || action === "tri_join") confetti(80);
       if (done) done(j);
@@ -687,7 +703,7 @@
     if (!td.length) return h + `<div class="card muted" onclick="__todoAdd()" style="cursor:pointer">📝 Запиши дела на день — отмечай и получай опыт</div>`;
     return h + `<div class="card list todo">` + td.map(t => `<div class="it ${t[4] ? "on" : ""}">
       <button class="chk ${t[4] ? "on" : ""}" onclick="__todo(this, ${t[0]})" aria-label="Готово">${I.check}</button>
-      <div class="grow"><div class="tx">${esc(t[1])}</div>${t[2] || t[3] || t[5] ? `<div class="meta">${t[2] ? `<span>⏰ ${t[2]}</span>` : ""}${t[3] ? `<span>🔁 каждый день</span>` : ""}${t[5] ? `<span class="lt">↪ с прошлых дней</span>` : ""}</div>` : ""}</div>
+      <div class="grow tapx" onclick="__todoOpen(${t[0]})"><div class="tx">${esc(t[1])}</div>${t[2] || t[3] || t[5] ? `<div class="meta">${t[2] ? `<span>⏰ ${t[2]}</span>` : ""}${t[3] ? `<span>🔁 каждый день</span>` : ""}${t[5] ? `<span class="lt">↪ с прошлых дней</span>` : ""}</div>` : ""}</div>
       ${live() ? `<button class="del" aria-label="Удалить" onclick="__todoDel(${t[0]})">✕</button>` : ""}</div>`).join("") + `</div>`;
   }
   // ---------- календарь ----------
@@ -736,7 +752,7 @@
     if (!list.length) h += `<div class="card muted" ${dd >= t ? `onclick="__todoAdd('${dd}')" style="cursor:pointer"` : ""}>${dd >= t ? "📝 Дел нет — добавь и бот напомнит" : "В этот день дел не было"}</div>`;
     else h += `<div class="card list todo">` + list.map(x => `<div class="it ${x[4] ? "on" : ""}">
       ${isToday ? `<button class="chk ${x[4] ? "on" : ""}" onclick="__todo(this, ${x[0]}, true)">${I.check}</button>` : `<span class="chk ${x[4] ? "on" : ""}" style="opacity:${future ? .4 : 1}">${x[4] ? I.check : ""}</span>`}
-      <div class="grow"><div class="tx">${esc(x[1])}</div>${x[2] || x[3] ? `<div class="meta">${x[2] ? `<span>⏰ ${x[2]}</span>` : ""}${x[3] ? `<span>🔁 каждый день</span>` : ""}</div>` : ""}</div>
+      <div class="grow tapx" onclick="__todoOpen(${x[0]}, true)"><div class="tx">${esc(x[1])}</div>${x[2] || x[3] ? `<div class="meta">${x[2] ? `<span>⏰ ${x[2]}</span>` : ""}${x[3] ? `<span>🔁 каждый день</span>` : ""}</div>` : ""}</div>
       ${dd >= t ? `<button class="del" onclick="__todoDel(${x[0]}, true)" aria-label="Удалить">✕</button>` : ""}</div>`).join("") + `</div>`;
     const sh = document.querySelector("#shade .sheet");
     if (calSt && sh) {  // окно уже открыто: меняем только содержимое — без мигания
@@ -762,6 +778,104 @@
       if (j && j.ok) { calCache = {}; if (back) { calSt = null; __cal(back.month, back.day, true); } else closeSheet(); }
     };
   };
+  // ---------- «Подробнее»: задача лагеря и дело ----------
+  let dtl = null, dtlT = 0;
+  function subsHtml() {
+    const s = dtl.subs;
+    return (s.length ? `<div class="card list subs">` + s.map((x, i) => `<div class="it ${x[1] ? "on" : ""}">
+      <button class="chk sm ${x[1] ? "on" : ""}" onclick="__subT(${i})" aria-label="Готово">${I.check}</button>
+      <div class="grow tx">${esc(x[0])}</div><button class="del" onclick="__subD(${i})" aria-label="Удалить">✕</button></div>`).join("") + `</div>` : "") +
+      (s.length < 12 ? `<div class="addrow"><input class="inp" id="subin" maxlength="80" placeholder="Добавить свой пункт…" enterkeyhint="done"><button class="btn sm" onclick="__subA()">+</button></div>` : "");
+  }
+  function drawSubs() { const b = document.getElementById("subsbox"); if (b) b.innerHTML = subsHtml(); bindSubIn(); }
+  function bindSubIn() { const i = document.getElementById("subin"); if (i) i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); __subA(); } }; }
+  const saveDtl = () => { clearTimeout(dtlT); if (dtl) call("detail_save", { kind: dtl.kind, id: dtl.id, note: dtl.note, subs: dtl.subs }, { quiet: true, noRender: true }); };
+  window.__subT = i => { haptic("light"); dtl.subs[i][1] = dtl.subs[i][1] ? 0 : 1; drawSubs(); saveDtl(); if (dtl.subs.every(x => x[1])) confetti(40); };
+  window.__subD = i => { haptic("light"); dtl.subs.splice(i, 1); drawSubs(); saveDtl(); };
+  window.__subA = () => {
+    const i = document.getElementById("subin"), v = (i.value || "").trim();
+    if (!v) return; haptic("light"); dtl.subs.push([v, 0]); drawSubs(); saveDtl();
+    setTimeout(() => { const n = document.getElementById("subin"); if (n) n.focus(); }, 30);
+  };
+  function mineHtml() {
+    return `<h4>☑️ Мои пункты</h4><div id="subsbox">${subsHtml()}</div>
+      <h4>📝 Заметка</h4><textarea class="inp" id="dnote" rows="3" maxlength="1000" placeholder="Мысли, ссылки, что получилось…">${esc(dtl.note)}</textarea>
+      <div class="tag" id="dsaved" style="margin-top:6px;opacity:.6">Сохраняется само</div>`;
+  }
+  function bindMine() {
+    bindSubIn();
+    const n = document.getElementById("dnote");
+    n.oninput = () => { dtl.note = n.value; clearTimeout(dtlT); dtlT = setTimeout(async () => { await saveDtl(); const t = document.getElementById("dsaved"); if (t) t.textContent = "✓ Сохранено"; }, 700); };
+    n.onblur = () => { dtl.note = n.value; saveDtl(); };
+  }
+  const fmtDue = d => d ? `${+d.slice(8)} ${MG[+d.slice(5, 7) - 1]}` : "";
+
+  window.__taskOpen = async (id, quiet) => {
+    if (!live()) return; if (!quiet) haptic("light");
+    const j = await call("detail", { kind: "task", id }, { noRender: true, quiet: !!quiet });
+    if (!j || !j.ok) return;
+    dtl = j;
+    const todo = j.status === "todo", stName = { done: "✅ Сделано", skipped: "⏭ Пропущено" }[j.status];
+    let rep = "";
+    if (j.ch && j.active !== false) {
+      rep = j.reported ? `<div class="card muted" style="margin-top:14px">📢 Отчёт уже опубликован в канале</div>`
+        : `<h4>📢 Отчёт в канал</h4><textarea class="inp" id="drep" rows="3" maxlength="1000" placeholder="Что получилось? Пара строк для подписчиков"></textarea>
+           <button class="btn ghost" id="drepb">${todo ? "✅ Сделал и отправить отчёт" : "📢 Отправить в канал"}</button>`;
+    }
+    sheet(`<div class="dhead"><span class="tag">#задача ${j.num}${j.camp ? ` · ${esc(j.camp)}` : ""}${j.due ? ` · до ${fmtDue(j.due)}` : ""}</span>
+        ${stName ? `<span class="pill ${j.status}">${stName}</span>` : ""}</div>
+      <h3 style="margin-top:6px">${esc(j.text)}</h3>
+      <h4>🧭 Как сделать</h4><ol class="how">${j.how.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+      <div class="tipbox">💡 ${esc(j.tip)}</div>
+      ${mineHtml()}
+      ${todo && j.active ? `<div class="row2"><button class="btn" id="ddone" style="margin:0">✅ Сделал</button><button class="btn ghost" id="dskip" style="margin:0">⏭ Пропустить</button></div>` : ""}
+      ${rep}`);
+    document.querySelector("#shade .sheet").classList.add("dsheet");
+    bindMine();
+    const done = document.getElementById("ddone");
+    if (done) done.onclick = async e => { saveDtl(); const r = await act(e.currentTarget, "task", { id }); if (r && r.ok && !document.querySelector(".reward")) __taskOpen(id, true); };
+    const skip = document.getElementById("dskip");
+    if (skip) skip.onclick = () => confirmAsk("Пропустить эту задачу?", async () => { const r = await act(null, "task", { id, status: "skipped" }); if (r && r.ok) __taskOpen(id, true); });
+    const rb = document.getElementById("drepb");
+    if (rb) rb.onclick = async e => {
+      const text = document.getElementById("drep").value.trim();
+      if (text.length < 3) { toast("Напиши пару слов: что получилось", true); return; }
+      saveDtl();
+      const r = await act(e.currentTarget, "task_report", { id, text });
+      if (r && r.ok && !document.querySelector(".reward")) __taskOpen(id, true);
+    };
+  };
+
+  window.__todoOpen = async (id, inCal, quiet) => {
+    if (!live()) return; if (!quiet) haptic("light");
+    const back = inCal ? calSt : null;
+    const j = await call("detail", { kind: "todo", id }, { noRender: true, quiet: !!quiet });
+    if (!j || !j.ok) return;
+    dtl = j;
+    let rep = j.repeat;
+    const t = iso(new Date()), future = !j.repeat && j.day > t;
+    sheet(`<div class="dhead"><span class="tag">📝 Дело${future ? ` · на ${fmtDue(j.day)}` : ""}</span>${j.done ? `<span class="pill done">✅ Сделано</span>` : ""}</div>
+      <textarea class="inp" id="etext" rows="2" maxlength="100" style="margin-top:8px">${esc(j.text)}</textarea>
+      <div class="row2"><input class="inp" type="time" id="etime" value="${esc(j.time)}" aria-label="Время напоминания"><div class="tg ${rep ? "on" : ""}" id="erep">🔁 Каждый день</div></div>
+      <button class="btn ghost" id="esave">💾 Сохранить изменения</button>
+      ${mineHtml()}
+      <div class="row2">${future ? "" : `<button class="btn" id="edone" style="margin:0">${j.done ? "↩ Не сделано" : "✅ Готово"}</button>`}<button class="btn ghost" id="edel" style="margin:0">🗑 Удалить</button></div>`);
+    document.querySelector("#shade .sheet").classList.add("dsheet");
+    bindMine();
+    const after = () => { calCache = {}; if (back) { calSt = null; __cal(back.month, back.day, true); } else __todoOpen(id, false, true); };
+    document.getElementById("erep").onclick = e => { haptic(); rep = !rep; e.currentTarget.classList.toggle("on", rep); };
+    document.getElementById("esave").onclick = async e => {
+      const r = await act(e.currentTarget, "todo_edit", { id, text: document.getElementById("etext").value.trim(), time: document.getElementById("etime").value, repeat: rep });
+      if (r && r.ok) { calCache = {}; }
+    };
+    const dn = document.getElementById("edone");
+    if (dn) dn.onclick = async e => { saveDtl(); const r = await act(e.currentTarget, "todo_toggle", { id }); if (r && r.ok) after(); };
+    document.getElementById("edel").onclick = () => confirmAsk("Удалить это дело?", async () => {
+      const r = await act(null, "todo_del", { id }); calCache = {};
+      if (r && r.ok) { if (back) { calSt = null; __cal(back.month, back.day, true); } else closeSheet(); }
+    });
+  };
+
   window.__tips = () => { haptic(); sheet(`<h3>🧭 Проводник говорит</h3><div class="tips-all">${D.tips.map(t => `<p>${esc(t)}</p>`).join("")}</div>`); };
 
   function backpackCard() {
@@ -785,7 +899,7 @@
     const st = t[3];
     const btn = st === "done" ? `<span class="chk on">${I.check}</span>` : st === "skipped" ? `<span class="chk skip">⏭</span>`
       : `<button class="chk" onclick="__task(this, ${t[0]})" aria-label="Выполнить">${I.check}</button>`;
-    return `<div class="it"><div class="grow"><div style="font-weight:500;${st !== "todo" ? "color:var(--hint);text-decoration:line-through" : ""}">${esc(t[2])}</div><div class="tag">#задача ${t[1]}</div></div>${btn}</div>`;
+    return `<div class="it"><div class="grow tapx" onclick="__taskOpen(${t[0]})"><div style="font-weight:500;${st !== "todo" ? "color:var(--hint);text-decoration:line-through" : ""}">${esc(t[2])}</div><div class="tag">#задача ${t[1]}${live() ? ` · <span class="more2">подробнее ›</span>` : ""}</div></div>${btn}</div>`;
   }
 
   // ---------- вкладка «Маршрут» ----------
